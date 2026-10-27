@@ -1,0 +1,30 @@
+Gradle & Build outputs (essencial para mods Java / NeoForge)
+.gradle/
+build/
+out/
+bin/
+
+IDEs e Editores
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+
+Ficheiros de teste do Minecraft durante o Run
+run/
+runClient/
+runServer/
+logs/
+saves/
+screenshots/
+crash-reports/
+
+Sistema Operativo e Ficheiros de Sistema
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
