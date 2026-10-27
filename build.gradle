@@ -1,0 +1,71 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.gradle.userdev' version '7.0.153'
+}
+
+version = project.mod_version
+group = project.mod_group_id
+
+base {
+    archivesName = project.mod_id
+}
+
+// O mod requer Java 21 (obrigatório para MC 1.21.1)
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+runs {
+    configureEach {
+        systemProperty 'forge.logging.markers', 'REGISTRIES'
+        systemProperty 'forge.logging.console.level', 'debug'
+        modSource project.sourceSets.main
+    }
+
+    // Rodar o cliente (jogo normal)
+    client {
+        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        workingDirectory project.file('runs/client')
+    }
+
+    // Rodar o servidor dedicado
+    server {
+        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        programArgument '--nogui'
+        workingDirectory project.file('runs/server')
+    }
+}
+
+configurations.all {
+    resolutionStrategy {
+        force 'org.ow2.asm:asm:9.7'
+        force 'org.ow2.asm:asm-commons:9.7'
+        force 'org.ow2.asm:asm-tree:9.7'
+        force 'org.ow2.asm:asm-analysis:9.7'
+        force 'org.ow2.asm:asm-util:9.7'
+    }
+}
+
+dependencies {
+    // Dependência principal do NeoForge
+    implementation "net.neoforged:neoforge:${project.neo_version}"
+}
+
+// Substitui variáveis nos arquivos de recursos (como mods.toml)
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+        minecraft_version      : project.minecraft_version,
+        minecraft_version_range: project.minecraft_version_range,
+        neo_version            : project.neo_version,
+        neo_version_range      : project.neo_version_range,
+        loader_version_range   : project.loader_version_range,
+        mod_id                 : project.mod_id,
+        mod_name               : project.mod_name,
+        mod_license            : project.mod_license,
+        mod_version            : project.mod_version,
+        mod_authors            : project.mod_authors,
+        mod_description        : project.mod_description,
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand replaceProperties
+    }
+}

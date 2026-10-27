@@ -1,0 +1,79 @@
+# Infinity Nova — Changelog
+
+## 1.0.1 — Bug Fixes & Cleanup
+
+### Mind Stone
+- **Passive**: removed passive damage — now only applies Glowing to nearby mobs (no longer deals damage on its own)
+
+### Reality Stone
+- **Active**: mobs are now silently removed on transformation — no drops appear at the moment of transformation
+- **Active**: killing a transformed sheep now drops the **original mob's loot** (pre-generated from the mob's real loot table), not sheep loot
+- **Active**: transformed sheep can no longer be re-transformed by a second Reality activation (prevents loot duplication)
+- **Active (Ender Dragon)**: Dragon now dies properly — the **Dragon Egg spawns**, the **"Free the End" achievement** fires, and the **end portal activates** exactly as in a normal kill; a cosmetic sheep spawns at the Dragon's position with no item drops
+
+### Soul Stone
+- **Active**: Endermen no longer teleport when drained (damage source now carries the player entity, bypassing the Enderman teleport condition)
+- **Active**: now correctly deals damage to the **Ender Dragon**
+
+### Power Stone
+- **Active**: now correctly deals damage to the **Ender Dragon** (pulses routed through Dragon head part with player-source damage)
+
+### Passive System
+- Passive effects now activate from **anywhere in the inventory**, not only when holding the Gauntlet in hand
+
+### Removed
+- Removed all **Smeltery / Forge** content (blocks, block entities, recipes, loot tables, assets, lang entries)
+- Removed **tooltips** from all stone items
+- Removed `ModBlocks` and `ModBlockEntities` classes
+
+### Technical
+- `hurtEntity()` helper: uses `EnderDragon.hurt(dragon.head, src, amount)` for direct Dragon damage; all stones use `indirectMagic(player, player)` as damage source so the player entity is always carried (required for Dragon's damage gate)
+- `getNearbyMobs()` now filters `isAlive()` — excludes mobs in death animation to prevent double-drop interactions
+- `activeReality()` skips entities already tagged as `CosmeticSheep` or `RealityDrops`
+- Removed `LivingDropsEvent` + NBT loot transfer approach from previous version; replaced with pre-generation via `LootParams` + direct `discard()`
+
+---
+
+## 1.0.0 — Initial Release
+
+### Gauntlet
+- Added the Infinity Gauntlet item (`manopla`) — holds up to 6 Infinity Stones in a custom GUI (open with **X**)
+- Stones only function when placed inside the Gauntlet, not standalone
+- **Snap mechanic**: press **G** with all 6 stones equipped to kill half of all living entities in the world, return the stones to your inventory, remove the Gauntlet, and broadcast *"I am inevitable."* in chat
+- Snap plays a custom sound effect
+
+### Passive / Active System
+- Each stone has an independent **passive** (toggled ON/OFF via button in the Gauntlet GUI) and an **active** (fired with **Numpad 1–6**)
+- Passive state is stored per-stone via a bitmask on the Gauntlet item — survives relog and world restart
+- Active abilities have a **2-second cooldown** per stone
+
+### Mind Stone — Numpad 1
+- **Passive**: applies Glowing and Weakness V to all mobs within 60 blocks continuously
+- **Active**: forces all mobs within 50 blocks to attack each other; applies Weakness V and Slowness III for 10 seconds; spawns yellow particle burst
+
+### Power Stone — Numpad 2
+- **Passive**: grants the player Strength V continuously
+- **Active**: fires 5 pulses of 300 magic damage (armor-bypassing) in a 30-block radius, one pulse every 4 ticks; spawns purple particles on each hit mob and on the player
+
+### Reality Stone — Numpad 3
+- **Passive**: 70% chance to dodge any incoming attack automatically; spawns red particles on dodge
+- **Active**: transforms all mobs within 40 blocks into sheep; spawns red particles at each transformation
+
+### Soul Stone — Numpad 4
+- **Passive**: 50% omnivamp — heals the player for 50% of all damage dealt to mobs
+- **Active**: locks onto the mob in the player's crosshair within 8 blocks and begins an exponential life drain — starts at 10 HP/tick, doubles every 5 ticks, capped at 500 HP/tick; player heals for every point drained; drain continues until the mob dies or the player dies (no time limit); spawns orange soul particles streaming from mob to player
+
+### Space Stone — Numpad 5
+- **Passive**: grants the player Speed V continuously
+- **Active**: teleports the player up to 200 blocks in the direction they are looking, stopping at the first solid block
+
+### Time Stone — Numpad 6
+- **Passive**: grants the player Haste V continuously
+- **Active**: freezes all mobs within 60 blocks in place for 20 seconds — mobs cannot move but can still be attacked and killed; when the freeze expires mobs resume normal behavior; green particles orbit frozen mobs each second and burst on unfreeze
+
+### Technical
+- NeoForge 1.21.1
+- Custom C2S packets: `OpenGauntletPacket`, `SnapPacket`, `ToggleStonePacket`, `UseActivePacket`
+- Server-tick driven systems for Power Stone pulses, Time Stone freeze, and Soul Stone drain (no `TickTask` dependency)
+- Per-stone colored `DustParticleOptions` particles: yellow (Mind), purple (Power), red (Reality), orange (Soul), cyan (Space), green (Time)
+- Stones stored via `DataComponents.CONTAINER`; passive mask stored via `DataComponents.CUSTOM_DATA`

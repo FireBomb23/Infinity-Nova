@@ -1,0 +1,10 @@
+{
+  "snap": {
+    "sounds": [
+      {
+        "name": "infinitynova:snap",
+        "volume": 1.0
+      }
+    ]
+  }
+}
