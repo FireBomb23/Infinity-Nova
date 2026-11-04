@@ -3,6 +3,7 @@ package com.exemplo.meumod.registry;
 import com.exemplo.meumod.MeuMod;
 import com.exemplo.meumod.item.ColoredItem;
 import com.exemplo.meumod.item.GauntletItem;
+import com.exemplo.meumod.item.LokiScepterItem;
 import com.exemplo.meumod.item.StoneItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.Item;
@@ -50,7 +51,7 @@ public class ModItems {
                     new Item.Properties().stacksTo(1), ChatFormatting.GOLD));
 
     // Cetro do Loki — item decorativo com modelo/animação fornecidos pelo usuário
-    public static final DeferredItem<ColoredItem> LOKI_SCEPTER =
-            ITEMS.register("loki_scepter", () -> new ColoredItem(
+    public static final DeferredItem<LokiScepterItem> LOKI_SCEPTER =
+            ITEMS.register("loki_scepter", () -> new LokiScepterItem(
                     new Item.Properties().stacksTo(1), ChatFormatting.DARK_GREEN));
 }

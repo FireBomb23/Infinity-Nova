@@ -6,6 +6,13 @@ plugins {
 version = project.mod_version
 group = project.mod_group_id
 
+repositories {
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+    }
+}
+
 base {
     archivesName = project.mod_id
 }
@@ -47,6 +54,7 @@ configurations.all {
 dependencies {
     // Dependência principal do NeoForge
     implementation "net.neoforged:neoforge:${project.neo_version}"
+    implementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.7.4"
 }
 
 // Substitui variáveis nos arquivos de recursos (como mods.toml)
