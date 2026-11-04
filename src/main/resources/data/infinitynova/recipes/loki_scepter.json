@@ -1,0 +1,23 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "  T",
+        " S ",
+        "N  "
+    ],
+    "key": {
+        "T": {
+            "item": "infinitynova:tesseract"
+        },
+        "S": {
+            "item": "minecraft:stick"
+        },
+        "N": {
+            "item": "minecraft:nether_star"
+        }
+    },
+    "result": {
+        "id": "infinitynova:loki_scepter",
+        "count": 1
+    }
+}
