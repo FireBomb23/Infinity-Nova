@@ -48,4 +48,9 @@ public class ModItems {
     public static final DeferredItem<GauntletItem> MANOPLA =
             ITEMS.register("manopla", () -> new GauntletItem(
                     new Item.Properties().stacksTo(1), ChatFormatting.GOLD));
+
+    // Cetro do Loki — item decorativo com modelo/animação fornecidos pelo usuário
+    public static final DeferredItem<ColoredItem> LOKI_SCEPTER =
+            ITEMS.register("loki_scepter", () -> new ColoredItem(
+                    new Item.Properties().stacksTo(1), ChatFormatting.DARK_GREEN));
 }
