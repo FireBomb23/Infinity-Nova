@@ -8,5 +8,6 @@ public class LokiScepterRenderer extends GeoItemRenderer<LokiScepterItem> {
 
     public LokiScepterRenderer() {
         super(new LokiScepterModel());
+        withScale(0.2f);
     }
 }

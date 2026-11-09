@@ -17,7 +17,7 @@ public class LokiScepterModel extends GeoModel<LokiScepterItem> {
     @Override
     public ResourceLocation getTextureResource(LokiScepterItem animatable) {
         return ResourceLocation.fromNamespaceAndPath(MeuMod.MODID,
-                "textures/item/varinha_magica.png");
+                "textures/item/loki_scepter.png");
     }
 
     @Override
