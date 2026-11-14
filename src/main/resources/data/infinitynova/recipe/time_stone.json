@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["CRC", "EDE", "CRC"],
+  "key": {
+    "C": { "item": "minecraft:clock" },
+    "R": { "item": "minecraft:redstone" },
+    "E": { "item": "minecraft:emerald" },
+    "D": { "item": "minecraft:diamond" }
+  },
+  "result": { "id": "infinitynova:time_stone", "count": 1 }
+}

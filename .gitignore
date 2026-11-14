@@ -15,6 +15,7 @@ IDEs e Editores
 .settings/
 
 Ficheiros de teste do Minecraft durante o Run
+runs/
 run/
 runClient/
 runServer/

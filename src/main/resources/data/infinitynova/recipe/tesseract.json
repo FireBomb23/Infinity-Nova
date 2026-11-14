@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["EEE", "EDE", "EEE"],
+  "key": {
+    "E": { "item": "minecraft:ender_pearl" },
+    "D": { "item": "minecraft:diamond" }
+  },
+  "result": { "id": "infinitynova:tesseract", "count": 1 }
+}

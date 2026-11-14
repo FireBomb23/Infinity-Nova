@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["SGS", "GDA", "SAS"],
+  "key": {
+    "S": { "item": "minecraft:soul_sand" },
+    "G": { "item": "minecraft:ghast_tear" },
+    "D": { "item": "minecraft:diamond" },
+    "A": { "item": "minecraft:amethyst_shard" }
+  },
+  "result": { "id": "infinitynova:soul_stone", "count": 1 }
+}

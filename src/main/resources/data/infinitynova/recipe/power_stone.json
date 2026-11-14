@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["NBN", "DAD", "NBN"],
+  "key": {
+    "N": { "item": "minecraft:netherite_scrap" },
+    "B": { "item": "minecraft:blaze_rod" },
+    "D": { "item": "minecraft:diamond" },
+    "A": { "item": "minecraft:amethyst_shard" }
+  },
+  "result": { "id": "infinitynova:power_stone", "count": 1 }
+}
