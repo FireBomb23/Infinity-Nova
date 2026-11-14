@@ -26,3 +26,11 @@ license="${mod_license}"
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
+
+# Dependência: GeckoLib (obrigatória para o modelo animado do Cetro do Loki)
+[[dependencies.${mod_id}]]
+    modId="geckolib"
+    type="required"
+    versionRange="[4.7.4,)"
+    ordering="AFTER"
+    side="BOTH"
