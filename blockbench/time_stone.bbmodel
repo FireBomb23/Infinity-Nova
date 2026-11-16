@@ -1,0 +1,339 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "bedrock",
+    "box_uv": false
+  },
+  "name": "time_stone",
+  "model_identifier": "geometry.time_stone",
+  "visible_box": [
+    2,
+    2,
+    0
+  ],
+  "variable_placeholders": "",
+  "variable_placeholder_buttons": [],
+  "timeline_setups": [],
+  "unhandled_root_fields": {},
+  "resolution": {
+    "width": 64,
+    "height": 64
+  },
+  "elements": [
+    {
+      "name": "time_stone_core",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 15,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.3,
+        1.4,
+        -0.9
+      ],
+      "to": [
+        1.3,
+        4.6,
+        0.9
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        0,
+        3.0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "d2e14b2c-c94b-44d0-8fc5-8d4332c0e096"
+    },
+    {
+      "name": "time_stone_crown",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 15,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -0.936,
+        1.848,
+        -1.224
+      ],
+      "to": [
+        0.936,
+        4.152,
+        1.224
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        0,
+        3.0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "ff5d91ee-fb5e-4857-b244-07a4dbbedd4c"
+    },
+    {
+      "name": "time_stone_girdle",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "light_emission": 15,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        -1.612,
+        1.976,
+        -0.63
+      ],
+      "to": [
+        1.612,
+        4.024,
+        0.63
+      ],
+      "autouv": 0,
+      "color": 5,
+      "origin": [
+        0,
+        3.0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            32,
+            16,
+            40,
+            24
+          ],
+          "texture": 0
+        }
+      },
+      "type": "cube",
+      "uuid": "6482d9c5-f6a8-4016-8cc5-37a8ef2a80f3"
+    }
+  ],
+  "outliner": [
+    {
+      "name": "time_stone",
+      "origin": [
+        0,
+        3.0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uuid": "58a216e4-a797-427b-89e8-6647d308a59a",
+      "export": true,
+      "mirror_uv": false,
+      "isOpen": true,
+      "locked": false,
+      "visibility": true,
+      "autouv": 0,
+      "children": [
+        "d2e14b2c-c94b-44d0-8fc5-8d4332c0e096",
+        "ff5d91ee-fb5e-4857-b244-07a4dbbedd4c",
+        "6482d9c5-f6a8-4016-8cc5-37a8ef2a80f3"
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "path": "c:\\Users\\fireo\\Claude\\Projects\\Mod\\meumod\\Infinity Nova\\src\\main\\resources\\assets\\infinitynova\\textures\\item\\manopla_3d.png",
+      "name": "manopla_3d.png",
+      "folder": "item",
+      "namespace": "infinitynova",
+      "id": "0",
+      "particle": false,
+      "render_mode": "default",
+      "render_sides": "auto",
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "mode": "bitmap",
+      "saved": true,
+      "uuid": "cb32c055-0fd1-4343-aeb0-bd02e538c051",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAC5klEQVR42u2XPWhTURTH35BaW5cYRWiJVIOIFRFEi0F5olUUhKfSCqVYBBFKwbWK0EWK3RwUugQnWwjSbIIQBDcXJYNDQIqDAd1EKJUidLl6bnL0fd7ejxdMbs8ffrzzIEP+v3cPj+dcHe5lJmw25g15bARbf2GEwzZeM2De28vB++kzuzh4f/9iloP3m1+fNDEo7x3baVR+9HCvUfnJU33M2fj0gAEo4Et1nIMCfny8x0EB9ZVLnLCARvk85+2jo0Lwd1DeL2C9NqMElPcL+Lx0lvO96knNUL4tApZnDrJntwY5cbNIQGk6zyqzBX4VzSfzmYgAtlZSInUB8HS3Ko+zW+iJFSBTHuaOFSBTHq5JAmTKJ52A/74CKEDmFIgE6K6ASnm4/hXw/nmRAdf//BlA9b5TVkClfNsE0Ap04wrY8hbQXgFb3gILN3JKpC7g9ul+zlbl8Xdpr0DHCICnK0IkAIrJ0nErgIVU8X/Y6OD/sNHBSeNzWLc8CtAtjwJ0y3MBbmaCidgxNCVkrCcrZLLgCMmM7hdyx3WEVGaLRnABP6ssFhTw8huLBQWw8qtYUACrL8aCAsrsQywogP0qxWIqYGhP3z8BmHdek7lcNSAA4y41yd2sBQVgiuOcN7uPBAVgFgc4tSknIAAzvPaQ0798JSgAszrAqT8NnoDGyjUloDwJ8AvA4jiHBWBxnCMCWsVxjghoFcc5LACL4xwR0CqOc9sEJJ0AFJB4AlBA0glAAQknAAUkngAUkHACxkYGOXcvHJCaIwKgcBi/ACgcxi8ACofxC4DCYfwCoHAYvwAoHCYsQLY8XAMCbHgNqpQPCOj2GK+ATQK0VsAWAbQCtAK0Att7BbCQKlYI0C2fioDKwmVmQvc/AYPy+X1ZewSsViaUgPIkgARYJMA9cYjjnTsuNVspQLY8XK0ToFLeSgG0ArQCtAK0ArQC23kFsJAqVgjQLW+FAAqFQqFQKBQKhUKhUChdl99ZOu4a2n7MoQAAAABJRU5ErkJggg=="
+    }
+  ]
+}

@@ -13,11 +13,41 @@
     "key.categories.infinitynova": "Infinity Nova",
     "key.infinitynova.open_gauntlet": "Open Gauntlet",
     "key.infinitynova.snap_gauntlet": "Snap Fingers",
-    "key.infinitynova.use_mind":    "Use Mind Stone",
-    "key.infinitynova.use_power":   "Use Power Stone",
-    "key.infinitynova.use_reality": "Use Reality Stone",
-    "key.infinitynova.use_soul":    "Use Soul Stone",
-    "key.infinitynova.use_space":   "Use Space Stone",
-    "key.infinitynova.use_time":    "Use Time Stone",
-    "item.infinitynova.loki_scepter": "Loki's Scepter"
+    "key.infinitynova.stone_wheel": "Stone Wheel (Hwei)",
+
+    "hud.infinitynova.armed_hint": "([Q] Disarm  [R] Swap)",
+    "hud.infinitynova.not_equipped": "Stone not equipped",
+    "hud.infinitynova.center_disarm": "Release to Disarm",
+    "hud.infinitynova.center_pick": "Choose a Stone",
+
+    "stone.infinitynova.power": "Power Stone",
+    "stone.infinitynova.space": "Space Stone",
+    "stone.infinitynova.reality": "Reality Stone",
+    "stone.infinitynova.soul": "Soul Stone",
+    "stone.infinitynova.time": "Time Stone",
+    "stone.infinitynova.mind": "Mind Stone",
+
+    "ability.infinitynova.power.0": "Shockwave",
+    "ability.infinitynova.power.1": "Seismic Beam",
+    "ability.infinitynova.power.2": "Overdrive",
+
+    "ability.infinitynova.space.0": "Space Blink",
+    "ability.infinitynova.space.1": "Singularity",
+    "ability.infinitynova.space.2": "Phase Step",
+
+    "ability.infinitynova.reality.0": "Transmute",
+    "ability.infinitynova.reality.1": "Alter Matter",
+    "ability.infinitynova.reality.2": "Mirage Veil",
+
+    "ability.infinitynova.soul.0": "Life Drain",
+    "ability.infinitynova.soul.1": "Astral Strike",
+    "ability.infinitynova.soul.2": "Spirit Awaken",
+
+    "ability.infinitynova.time.0": "Time Stop",
+    "ability.infinitynova.time.1": "Rewind",
+    "ability.infinitynova.time.2": "Accelerate",
+
+    "ability.infinitynova.mind.0": "Subjugate",
+    "ability.infinitynova.mind.1": "Psychic Beam",
+    "ability.infinitynova.mind.2": "Telekinesis"
 }

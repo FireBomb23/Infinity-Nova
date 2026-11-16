@@ -27,7 +27,7 @@ license="${mod_license}"
     ordering="NONE"
     side="BOTH"
 
-# Dependência: GeckoLib (obrigatória para o modelo animado do Cetro do Loki)
+# Dependência: GeckoLib (obrigatória para modelos e animações 3D dos itens)
 [[dependencies.${mod_id}]]
     modId="geckolib"
     type="required"

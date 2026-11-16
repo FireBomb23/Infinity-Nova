@@ -27,7 +27,6 @@ public class ModCreativeTabs {
                         output.accept(ModItems.SPACE_STONE.get());
                         output.accept(ModItems.TIME_STONE.get());
                         output.accept(ModItems.TESSERACT.get());
-                        output.accept(ModItems.LOKI_SCEPTER.get());
                     })
                     .build());
 }

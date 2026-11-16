@@ -9,7 +9,7 @@ public class ModKeyBindings {
 
     public static final String CATEGORY = "key.categories.infinitynova";
 
-    /** X — open gauntlet GUI */
+    /** X — open gauntlet GUI (insert stones & toggle passives) */
     public static final KeyMapping OPEN_GAUNTLET = new KeyMapping(
             "key.infinitynova.open_gauntlet",
             InputConstants.Type.KEYSYM,
@@ -25,57 +25,17 @@ public class ModKeyBindings {
             CATEGORY
     );
 
-    /** Numpad 1-6 — fire active ability of each stone */
-    public static final KeyMapping USE_MIND = new KeyMapping(
-            "key.infinitynova.use_mind",
+    /** R — open Hwei radial wheel to arm a stone (casts use LMB / RMB / F) */
+    public static final KeyMapping STONE_WHEEL = new KeyMapping(
+            "key.infinitynova.stone_wheel",
             InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_KP_1,
-            CATEGORY
-    );
-
-    public static final KeyMapping USE_POWER = new KeyMapping(
-            "key.infinitynova.use_power",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_KP_2,
-            CATEGORY
-    );
-
-    public static final KeyMapping USE_REALITY = new KeyMapping(
-            "key.infinitynova.use_reality",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_KP_3,
-            CATEGORY
-    );
-
-    public static final KeyMapping USE_SOUL = new KeyMapping(
-            "key.infinitynova.use_soul",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_KP_4,
-            CATEGORY
-    );
-
-    public static final KeyMapping USE_SPACE = new KeyMapping(
-            "key.infinitynova.use_space",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_KP_5,
-            CATEGORY
-    );
-
-    public static final KeyMapping USE_TIME = new KeyMapping(
-            "key.infinitynova.use_time",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_KP_6,
+            GLFW.GLFW_KEY_R,
             CATEGORY
     );
 
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(OPEN_GAUNTLET);
         event.register(SNAP_GAUNTLET);
-        event.register(USE_MIND);
-        event.register(USE_POWER);
-        event.register(USE_REALITY);
-        event.register(USE_SOUL);
-        event.register(USE_SPACE);
-        event.register(USE_TIME);
+        event.register(STONE_WHEEL);
     }
 }

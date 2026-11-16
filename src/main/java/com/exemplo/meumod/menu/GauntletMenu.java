@@ -34,9 +34,18 @@ public class GauntletMenu extends AbstractContainerMenu {
             }
         }
 
-        // 6 stone slots
+        // 6 stone slots aligned to the gauntlet socket holes
+        int[][] slotCoords = {
+            {55, 33},   // 0: Pinky
+            {67, 33},   // 1: Ring
+            {81, 33},   // 2: Middle
+            {93, 33},   // 3: Index
+            {74, 47},   // 4: Back of hand (Center)
+            {112, 51}   // 5: Thumb
+        };
+
         for (int i = 0; i < STONE_SLOTS; i++) {
-            addSlot(new Slot(stoneContainer, i, 17 + i * 24, 35) {
+            addSlot(new Slot(stoneContainer, i, slotCoords[i][0], slotCoords[i][1]) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return isInfinityStone(stack);
@@ -47,13 +56,13 @@ public class GauntletMenu extends AbstractContainerMenu {
         // Player inventory (3 rows)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+                addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 153 + row * 18));
             }
         }
 
         // Hotbar slots
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(playerInventory, col, 8 + col * 18, 142));
+            addSlot(new Slot(playerInventory, col, 8 + col * 18, 211));
         }
     }
 

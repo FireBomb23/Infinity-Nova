@@ -1,103 +1,148 @@
 package com.exemplo.meumod.client;
 
 import com.exemplo.meumod.MeuMod;
+import com.exemplo.meumod.item.InfinityStoneType;
 import com.exemplo.meumod.network.OpenGauntletPacket;
 import com.exemplo.meumod.network.SnapPacket;
 import com.exemplo.meumod.network.UseActivePacket;
-import com.exemplo.meumod.registry.ModItems;
-import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.Item;
+import net.minecraft.client.player.Input;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.Set;
+
+/**
+ * Handles all client-side Gauntlet inputs:
+ * X -> Gauntlet inventory/passives GUI
+ * G -> Snap (requires all 6 stones)
+ * R -> Hwei Stone Radial Wheel
+ * LMB / RMB / F -> Cast abilities 0 / 1 / 2 when a Stone is armed
+ * Q -> Safely disarm instead of dropping the Gauntlet
+ */
 @EventBusSubscriber(modid = MeuMod.MODID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public class ClientEventHandler {
 
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onClientTickPre(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null) return;
+
+        InfinityStoneType armed = HweiClientState.getArmedStone();
+        if (armed == null || HweiClientState.getHeldGauntlet(mc).isEmpty()) return;
+
+        // Intercept Q before vanilla handleKeybinds() drops the Gauntlet
+        while (mc.options.keyDrop.consumeClick()) {
+            HweiClientState.disarm();
+        }
+
+        // Intercept F before vanilla handleKeybinds() swaps offhand
+        while (mc.options.keySwapOffhand.consumeClick()) {
+            sendCast(armed, 2);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onClientTickPost(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        HweiClientState.tick(mc);
+
         if (mc.player == null || mc.screen != null) return;
 
         // X — open gauntlet menu
         while (ModKeyBindings.OPEN_GAUNTLET.consumeClick()) {
-            if (hasGauntletInHand(mc))
+            if (!HweiClientState.getHeldGauntlet(mc).isEmpty()) {
                 PacketDistributor.sendToServer(new OpenGauntletPacket());
+            }
         }
 
         // G — snap fingers
         while (ModKeyBindings.SNAP_GAUNTLET.consumeClick()) {
-            ItemStack gauntlet = getGauntletInHand(mc);
-            if (!gauntlet.isEmpty() && hasAllSixStones(gauntlet))
+            ItemStack gauntlet = HweiClientState.getHeldGauntlet(mc);
+            if (!gauntlet.isEmpty() && HweiClientState.getEquippedStones(gauntlet).size() == 6) {
+                if (gauntlet.getItem() instanceof com.exemplo.meumod.item.GauntletItem gauntletItem && mc.player != null) {
+                    long animId = software.bernie.geckolib.animatable.GeoItem.getId(gauntlet);
+                    gauntletItem.triggerAnim(mc.player, animId, "gauntlet_controller", "snap");
+                }
                 PacketDistributor.sendToServer(new SnapPacket());
+            }
         }
 
-        // Numpad 1-6 — fire active ability for each stone
-        fireActive(mc, ModKeyBindings.USE_MIND,    ModItems.MIND_STONE.get());
-        fireActive(mc, ModKeyBindings.USE_POWER,   ModItems.POWER_STONE.get());
-        fireActive(mc, ModKeyBindings.USE_REALITY, ModItems.REALITY_STONE.get());
-        fireActive(mc, ModKeyBindings.USE_SOUL,    ModItems.SOUL_STONE.get());
-        fireActive(mc, ModKeyBindings.USE_SPACE,   ModItems.SPACE_STONE.get());
-        fireActive(mc, ModKeyBindings.USE_TIME,    ModItems.TIME_STONE.get());
-    }
-
-    /**
-     * When a stone keybind is pressed, find which slot in the gauntlet holds
-     * that stone and send UseActivePacket to the server.
-     */
-    private static void fireActive(Minecraft mc, KeyMapping key, Item stoneItem) {
-        while (key.consumeClick()) {
-            ItemStack gauntlet = getGauntletInHand(mc);
-            if (gauntlet.isEmpty()) return;
-
-            ItemContainerContents contents = gauntlet.get(DataComponents.CONTAINER);
-            if (contents == null) return;
-
-            for (int i = 0; i < contents.getSlots(); i++) {
-                if (contents.getStackInSlot(i).is(stoneItem)) {
-                    PacketDistributor.sendToServer(new UseActivePacket(i));
-                    return;
-                }
+        // R — open Hwei radial wheel
+        while (ModKeyBindings.STONE_WHEEL.consumeClick()) {
+            ItemStack gauntlet = HweiClientState.getHeldGauntlet(mc);
+            if (!gauntlet.isEmpty()) {
+                Set<InfinityStoneType> equipped = HweiClientState.getEquippedStones(gauntlet);
+                mc.setScreen(new StoneWheelScreen(equipped));
             }
         }
     }
 
-    private static boolean hasGauntletInHand(Minecraft mc) {
-        return mc.player.getMainHandItem().is(ModItems.MANOPLA.get())
-            || mc.player.getOffhandItem().is(ModItems.MANOPLA.get());
-    }
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onInteractionTriggered(InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null) return;
 
-    private static ItemStack getGauntletInHand(Minecraft mc) {
-        if (mc.player.getMainHandItem().is(ModItems.MANOPLA.get()))
-            return mc.player.getMainHandItem();
-        if (mc.player.getOffhandItem().is(ModItems.MANOPLA.get()))
-            return mc.player.getOffhandItem();
-        return ItemStack.EMPTY;
-    }
+        InfinityStoneType armed = HweiClientState.getArmedStone();
+        if (armed == null || HweiClientState.getHeldGauntlet(mc).isEmpty()) return;
 
-    private static boolean hasAllSixStones(ItemStack gauntlet) {
-        ItemContainerContents contents = gauntlet.get(DataComponents.CONTAINER);
-        if (contents == null) return false;
-
-        boolean mind = false, power = false, reality = false,
-                soul = false, space = false, time = false;
-
-        for (int i = 0; i < contents.getSlots(); i++) {
-            ItemStack s = contents.getStackInSlot(i);
-            if (s.is(ModItems.MIND_STONE.get()))    mind    = true;
-            if (s.is(ModItems.POWER_STONE.get()))   power   = true;
-            if (s.is(ModItems.REALITY_STONE.get())) reality = true;
-            if (s.is(ModItems.SOUL_STONE.get()))    soul    = true;
-            if (s.is(ModItems.SPACE_STONE.get()))   space   = true;
-            if (s.is(ModItems.TIME_STONE.get()))    time    = true;
+        if (event.isAttack()) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            sendCast(armed, 0);
+        } else if (event.isUseItem()) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            sendCast(armed, 1);
         }
+    }
 
-        return mind && power && reality && soul && space && time;
+    /**
+     * Preserves WASD + jump + sneak movement while the non-pausing Radial Wheel is open.
+     */
+    @SubscribeEvent
+    public static void onMovementInputUpdate(MovementInputUpdateEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.screen instanceof StoneWheelScreen)) return;
+
+        long window = mc.getWindow().getWindow();
+        Input input = event.getInput();
+
+        input.up    = isKeyDown(window, mc.options.keyUp.getKey().getValue());
+        input.down  = isKeyDown(window, mc.options.keyDown.getKey().getValue());
+        input.left  = isKeyDown(window, mc.options.keyLeft.getKey().getValue());
+        input.right = isKeyDown(window, mc.options.keyRight.getKey().getValue());
+        input.forwardImpulse = (input.up ? 1.0f : 0.0f) - (input.down ? 1.0f : 0.0f);
+        input.leftImpulse    = (input.left ? 1.0f : 0.0f) - (input.right ? 1.0f : 0.0f);
+        input.jumping        = isKeyDown(window, mc.options.keyJump.getKey().getValue());
+        input.shiftKeyDown   = isKeyDown(window, mc.options.keyShift.getKey().getValue());
+        if (input.shiftKeyDown) {
+            input.forwardImpulse *= 0.3f;
+            input.leftImpulse *= 0.3f;
+        }
+    }
+
+    private static boolean isKeyDown(long window, int keyCode) {
+        return keyCode >= 0 && InputConstants.isKeyDown(window, keyCode);
+    }
+
+    private static void sendCast(InfinityStoneType armed, int abilityIndex) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            ItemStack gauntlet = HweiClientState.getHeldGauntlet(mc);
+            if (gauntlet.getItem() instanceof com.exemplo.meumod.item.GauntletItem gauntletItem) {
+                long animId = software.bernie.geckolib.animatable.GeoItem.getId(gauntlet);
+                gauntletItem.triggerAnim(mc.player, animId, "gauntlet_controller", armed.ability(abilityIndex).animationName());
+            }
+        }
+        PacketDistributor.sendToServer(new UseActivePacket(armed.id(), abilityIndex));
     }
 }
