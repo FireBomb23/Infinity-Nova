@@ -1,5 +1,51 @@
 # Infinity Nova — Changelog
 
+## 1.1.0 — Visual Rework, 3D Models, Tesseract & Hwei Ability System
+
+### Manopla do Infinito (3D, HUD, Animações e VFX)
+- **Pixel Art 2D nos Slots (`manopla.png`)**:
+  - Nova arte nativa `32×32` desenhada artesanalmente em escala 1:1 com alfa binário (sem perda de definição ou borrões com `GL_NEAREST`).
+  - Anatomia em 4 dedos arredondados, antebraço chanfrado em ouro/bronze Uru e as 6 Jóias destacadas com brilhos especulares.
+  - Removido `manopla_aura.png` para evitar halos esbranquiçados na interface.
+- **Sistema Hwei / Roda de Jóias**:
+  - Implementado `StoneWheelScreen.java`, `HweiClientState.java` e `HweiHudOverlay.java` para seleção e conjuração de habilidades.
+  - Sincronização de cooldowns e efeitos com `CooldownSyncPacket.java`, `StoneVfxPacket.java` e `AbilityCooldownTracker.java`.
+- **Renderer & Animações GeckoLib**:
+  - `GauntletModel.java`, `GauntletRenderer.java` e `GauntletVfxRenderer.java`.
+  - Modelo `manopla.geo.json`, animações `manopla.animation.json` e textura `manopla_3d.png`.
+
+### Jóias do Infinito (Correção de Slots & 3D)
+- **Correção da Proporção nos Slots**:
+  - Identificada e corrigida a rotação/escala isométrica `[30, 45, 0], 1.8x` que esticava os ícones em todos os 6 modelos de item (`mind_stone.json`, `power_stone.json`, etc.).
+  - Definida transformação de GUI 2D como identidade (`0,0,0`), mantendo encaixe 3D correto em mãos e no chão.
+- **Renderizador & Modelos 3D**:
+  - Criados `StoneModel.java`, `StoneRenderer.java` e `GuiIconGeoItemRenderer.java` com separação de renderização 2D/3D.
+  - Modelos `.geo.json` e animações `.animation.json` dedicados para cada jóia.
+
+### Tesseract (Cubo Cósmico MCU/HQs)
+- **Item e Renderer 3D em 2 Passes**:
+  - Criados `TesseractItem.java`, `TesseractModel.java` e `TesseractRenderer.java`.
+  - Geometria em camadas (`tesseract.geo.json` e `tesseract.animation.json`): núcleo singular opaco `inner_core`, gaiolas de energia contra-rotativas `mid_energy`/`mid_ring` e casca de safira translúcida `outer_glass`.
+  - Texturas mapeadas por face: `tesseract_3d.png` e `tesseract_3d_glowmask.png`.
+  - Correção de Z-fighting e lavagem de textura através de renderização em 2 etapas controladas com `bs.endBatch(coreType)`.
+- **Prevenção de Crash**:
+  - Adicionado `suppressPostCleanup` para evitar que `doPostRenderCleanup()` zere o `currentItemStack` antes da conclusão do segundo passe, prevenindo `NullPointerException` ao carregar o mundo.
+- **Ícone e Partículas**:
+  - Novo ícone isométrico nítido `tesseract.png` `32×32`.
+  - Emissão de partículas cósmicas `SPACE_WARP` e `ELECTRIC_SPARK` em mãos e no chão.
+
+### Sistema de Partículas Personalizadas
+- Registrado `ModParticles.java` com 7 novos tipos de partículas: `mind_mote`, `power_spark`, `reality_shard`, `snap_ash`, `soul_wisp`, `space_warp` e `time_rune`.
+- Adicionado `InfinityGlowParticle.java` para renderização visual das habilidades do mod.
+
+### Removido
+- Excluído completamente o Cetro de Loki (`loki_scepter`):
+  - Classes Java: `LokiScepterItem.java`, `LokiScepterModel.java`, `LokiScepterRenderer.java`.
+  - Recursos: `loki_scepter.animation.json`, `loki_scepter.geo.json`, `loki_scepter.json`, texturas `loki_scepter.png`, `varinha_magica.png` e receita `loki_scepter.json`.
+  - Removidos registros em `ModItems`, `ModCreativeTabs`, `neoforge.mods.toml` e localizações (`en_us.json` / `pt_br.json`).
+
+---
+
 ## 1.0.1 — Bug Fixes & Cleanup
 
 ### Mind Stone
