@@ -1,6 +1,6 @@
 # Infinity Nova — Changelog
 
-## 1.1.0 — Visual Rework, 3D Models, Tesseract, Hwei Ability System & Socketing UX
+## 5.0.0 — Major Evolution: Visual Rework, 3D Models, Tesseract, Hwei Ability System & Socketing UX
 
 ### Manopla do Infinito (3D, HUD, Animações, VFX & Socketing)
 - **Melhorias de Usabilidade nos Encaixes (Socketing UX)**:
