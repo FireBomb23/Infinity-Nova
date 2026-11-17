@@ -1,5 +1,6 @@
 {
     "menu.infinitynova.gauntlet": "Manopla do Infinito",
+    "gui.infinitynova.socket_hint": "Encaixe: %s",
 
     "key.categories.infinitynova": "Infinity Nova",
     "key.infinitynova.open_gauntlet": "Abrir Manopla",

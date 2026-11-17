@@ -9,6 +9,7 @@
     "item.infinitynova.manopla": "Infinity Gauntlet",
 
     "menu.infinitynova.gauntlet": "Infinity Gauntlet",
+    "gui.infinitynova.socket_hint": "Socket: %s",
 
     "key.categories.infinitynova": "Infinity Nova",
     "key.infinitynova.open_gauntlet": "Open Gauntlet",

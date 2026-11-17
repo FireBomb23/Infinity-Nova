@@ -1,6 +1,7 @@
 package com.exemplo.meumod.network;
 
 import com.exemplo.meumod.MeuMod;
+import com.exemplo.meumod.event.StoneEventHandler;
 import com.exemplo.meumod.item.GauntletItem;
 import com.exemplo.meumod.registry.ModItems;
 import com.exemplo.meumod.registry.ModParticles;
@@ -16,11 +17,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import software.bernie.geckolib.animatable.GeoItem;
@@ -53,15 +56,23 @@ public record SnapPacket() implements CustomPacketPayload {
             Player player = context.player();
             if (!(player instanceof ServerPlayer serverPlayer)) return;
 
-            // Find the gauntlet in inventory
+            // Find the gauntlet in inventory (prioritize held main/offhand)
             int gauntletSlot = -1;
             ItemStack gauntlet = ItemStack.EMPTY;
-            for (int i = 0; i < serverPlayer.getInventory().getContainerSize(); i++) {
-                ItemStack stack = serverPlayer.getInventory().getItem(i);
-                if (stack.is(ModItems.MANOPLA.get())) {
-                    gauntlet = stack;
-                    gauntletSlot = i;
-                    break;
+            if (serverPlayer.getMainHandItem().is(ModItems.MANOPLA.get())) {
+                gauntletSlot = serverPlayer.getInventory().selected;
+                gauntlet = serverPlayer.getMainHandItem();
+            } else if (serverPlayer.getOffhandItem().is(ModItems.MANOPLA.get())) {
+                gauntletSlot = Inventory.SLOT_OFFHAND;
+                gauntlet = serverPlayer.getOffhandItem();
+            } else {
+                for (int i = 0; i < serverPlayer.getInventory().getContainerSize(); i++) {
+                    ItemStack stack = serverPlayer.getInventory().getItem(i);
+                    if (stack.is(ModItems.MANOPLA.get())) {
+                        gauntlet = stack;
+                        gauntletSlot = i;
+                        break;
+                    }
                 }
             }
             if (gauntlet.isEmpty() || gauntletSlot == -1) return;
@@ -76,27 +87,47 @@ public record SnapPacket() implements CustomPacketPayload {
                 gauntletItem.triggerAnim(serverPlayer, animId, "gauntlet_controller", "snap");
             }
 
-            // Collect all living entities in the world (exclude players)
             ServerLevel level = serverPlayer.serverLevel();
-            AABB searchBox = new AABB(
-                    -30000000, level.getMinBuildHeight(), -30000000,
-                     30000000, level.getMaxBuildHeight(),  30000000
-            );
-            List<LivingEntity> mobs = new ArrayList<>(
-                    level.getEntitiesOfClass(LivingEntity.class, searchBox,
-                            e -> !(e instanceof Player))
-            );
+            List<LivingEntity> nearbyMobs = new ArrayList<>();
+            List<LivingEntity> distantMobs = new ArrayList<>();
+            double nearRadiusSqr = 128.0 * 128.0;
 
-            // Shuffle and kill half with 1000 magic damage + Blip Snap Ash particles
-            Collections.shuffle(mobs);
-            int killCount = mobs.size() / 2;
-            DamageSource damage = level.damageSources().magic();
-            for (int i = 0; i < killCount; i++) {
-                LivingEntity target = mobs.get(i);
-                level.sendParticles(ModParticles.SNAP_ASH.get(),
-                        target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
-                        18, 0.35, 0.5, 0.35, 0.04);
-                target.hurt(damage, 1000.0f);
+            // Collect all loaded living entities across the current server level
+            for (Entity e : level.getAllEntities()) {
+                if (e instanceof LivingEntity living && !(living instanceof Player) && living.isAlive()) {
+                    if (e.distanceToSqr(serverPlayer) <= nearRadiusSqr) {
+                        nearbyMobs.add(living);
+                    } else {
+                        distantMobs.add(living);
+                    }
+                }
+            }
+
+            // Shuffle both pools to guarantee exact 50% wipe in view and in background
+            Collections.shuffle(nearbyMobs);
+            Collections.shuffle(distantMobs);
+
+            List<LivingEntity> toKill = new ArrayList<>();
+            int nearKill = (int) Math.ceil(nearbyMobs.size() / 2.0);
+            for (int i = 0; i < nearKill && i < nearbyMobs.size(); i++) {
+                toKill.add(nearbyMobs.get(i));
+            }
+            int distKill = (int) Math.ceil(distantMobs.size() / 2.0);
+            for (int i = 0; i < distKill && i < distantMobs.size(); i++) {
+                toKill.add(distantMobs.get(i));
+            }
+
+            DamageSource damage = level.damageSources().indirectMagic(serverPlayer, serverPlayer);
+            for (LivingEntity target : toKill) {
+                if (target.level() instanceof ServerLevel targetLevel) {
+                    targetLevel.sendParticles(ModParticles.SNAP_ASH.get(),
+                            target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                            28, target.getBbWidth() * 0.4, target.getBbHeight() * 0.4, target.getBbWidth() * 0.4, 0.05);
+                    StoneEventHandler.hurtEntity(target, damage, 100000.0f, targetLevel);
+                    if (target.isAlive() || (target instanceof EnderDragon && !target.isRemoved())) {
+                        target.kill();
+                    }
+                }
             }
 
             // Massive golden-white Snap Wave & Screen Flash across the world
@@ -104,7 +135,7 @@ public record SnapPacket() implements CustomPacketPayload {
                     StoneVfxPacket.TYPE_SNAP_WAVE,
                     serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
                     0, 0, 0,
-                    65.0f
+                    120.0f
             ));
 
             // Play layered cosmic snap sound

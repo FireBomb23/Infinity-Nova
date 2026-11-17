@@ -1,8 +1,15 @@
 # Infinity Nova — Changelog
 
-## 1.1.0 — Visual Rework, 3D Models, Tesseract & Hwei Ability System
+## 1.1.0 — Visual Rework, 3D Models, Tesseract, Hwei Ability System & Socketing UX
 
-### Manopla do Infinito (3D, HUD, Animações e VFX)
+### Manopla do Infinito (3D, HUD, Animações, VFX & Socketing)
+- **Melhorias de Usabilidade nos Encaixes (Socketing UX)**:
+  - Tooltips dinâmicos e coloridos ao passar o cursor sobre encaixes vazios da Manopla, indicando qual Jóia pertence àquele slot específico.
+  - Efeito visual de contorno pulsante colorido no slot correspondente ao segurar uma Jóia do Infinito com o cursor.
+  - Suporte completo para Manopla mantida na mão secundária (offhand) ou em qualquer slot de inventário ao abrir GUI, acionar toggles e executar habilidades.
+- **Mecânica do Estalar de Dedos (Snap Balance & VFX)**:
+  - Eliminação agora dividida balanceadamente em 50% dos mobs no campo visual do jogador e 50% dos mobs distantes (garantindo impacto visual perceptível na tela).
+  - Onda expansiva do Snap ampliada (raio de 120 blocos) com flash cósmico dourado e partículas `snap_ash` personalizadas.
 - **Pixel Art 2D nos Slots (`manopla.png`)**:
   - Nova arte nativa `32×32` desenhada artesanalmente em escala 1:1 com alfa binário (sem perda de definição ou borrões com `GL_NEAREST`).
   - Anatomia em 4 dedos arredondados, antebraço chanfrado em ouro/bronze Uru e as 6 Jóias destacadas com brilhos especulares.

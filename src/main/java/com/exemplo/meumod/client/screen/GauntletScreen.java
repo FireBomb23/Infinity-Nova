@@ -2,6 +2,7 @@ package com.exemplo.meumod.client.screen;
 
 import com.exemplo.meumod.MeuMod;
 import com.exemplo.meumod.event.StoneEventHandler;
+import com.exemplo.meumod.item.InfinityStoneType;
 import com.exemplo.meumod.menu.GauntletMenu;
 import com.exemplo.meumod.network.ToggleStonePacket;
 import com.exemplo.meumod.registry.ModItems;
@@ -155,9 +156,27 @@ public class GauntletScreen extends AbstractContainerScreen<GauntletMenu> {
         }
 
         // 2. Render fitted gems directly inside the gauntlet sockets
+        ItemStack carried = this.menu.getCarried();
         for (int i = 0; i < GauntletMenu.STONE_SLOTS; i++) {
             ItemStack stack = this.menu.getSlot(i).getItem();
-            if (stack.isEmpty()) continue;
+            if (stack.isEmpty()) {
+                // Highlight matching socket while carrying a stone on the cursor
+                if (!carried.isEmpty() && GauntletMenu.isCorrectStoneForSlot(i, carried)) {
+                    int[] box = SOCKET_BOXES[i];
+                    float pulse = 0.55f + 0.45f * (float) Math.sin(Util.getMillis() * 0.01);
+                    int alpha = (int) (pulse * 220);
+                    int col = (alpha << 24) | (getStoneColor(carried.getItem()) & 0x00FFFFFF);
+                    int rx1 = x + box[0] - 1;
+                    int ry1 = y + box[1] - 1;
+                    int rx2 = x + box[0] + box[2] + 1;
+                    int ry2 = y + box[1] + box[3] + 1;
+                    g.fill(rx1, ry1, rx2, ry1 + 1, col);
+                    g.fill(rx1, ry2 - 1, rx2, ry2, col);
+                    g.fill(rx1, ry1, rx1 + 1, ry2, col);
+                    g.fill(rx2 - 1, ry1, rx2, ry2, col);
+                }
+                continue;
+            }
 
             int stoneRow = getStoneAtlasRow(stack.getItem());
             if (stoneRow >= 0) {
@@ -211,6 +230,17 @@ public class GauntletScreen extends AbstractContainerScreen<GauntletMenu> {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         this.renderTooltip(g, mouseX, mouseY);
+
+        if (this.hoveredSlot != null && this.hoveredSlot.index < GauntletMenu.STONE_SLOTS && !this.hoveredSlot.hasItem()) {
+            InfinityStoneType expected = GauntletMenu.expectedStoneForSlot(this.hoveredSlot.index);
+            if (expected != null) {
+                Component stoneName = Component.translatable(expected.translationKey())
+                        .withStyle(s -> s.withColor(expected.colorArgb() & 0x00FFFFFF));
+                g.renderTooltip(this.font,
+                        Component.translatable("gui.infinitynova.socket_hint", stoneName),
+                        mouseX, mouseY);
+            }
+        }
 
         ItemStack gauntlet = findGauntlet();
         int x = (this.width  - this.imageWidth)  / 2;
@@ -283,13 +313,10 @@ public class GauntletScreen extends AbstractContainerScreen<GauntletMenu> {
         return 0xFFFFFFFF;
     }
 
-    /** Find the gauntlet anywhere in the player's inventory. */
+    /** Find the gauntlet anywhere in the player's inventory (prioritizing held hands). */
     private ItemStack findGauntlet() {
         if (this.minecraft == null || this.minecraft.player == null) return null;
-        for (int i = 0; i < this.minecraft.player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = this.minecraft.player.getInventory().getItem(i);
-            if (stack.is(ModItems.MANOPLA.get())) return stack;
-        }
-        return null;
+        ItemStack stack = GauntletMenu.findGauntlet(this.minecraft.player);
+        return stack.isEmpty() ? null : stack;
     }
 }

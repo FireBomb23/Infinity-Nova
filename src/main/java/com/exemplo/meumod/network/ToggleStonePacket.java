@@ -1,7 +1,7 @@
 package com.exemplo.meumod.network;
 
 import com.exemplo.meumod.MeuMod;
-import com.exemplo.meumod.registry.ModItems;
+import com.exemplo.meumod.menu.GauntletMenu;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -34,7 +34,7 @@ public record ToggleStonePacket(int slotIndex) implements CustomPacketPayload {
     public static void handle(ToggleStonePacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             Player player = context.player();
-            ItemStack gauntlet = findGauntlet(player);
+            ItemStack gauntlet = GauntletMenu.findGauntlet(player);
             if (gauntlet.isEmpty()) return;
 
             int slot = packet.slotIndex();
@@ -49,13 +49,5 @@ public record ToggleStonePacket(int slotIndex) implements CustomPacketPayload {
                 return CustomData.of(tag);
             });
         });
-    }
-
-    private static ItemStack findGauntlet(Player player) {
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(ModItems.MANOPLA.get())) return stack;
-        }
-        return ItemStack.EMPTY;
     }
 }

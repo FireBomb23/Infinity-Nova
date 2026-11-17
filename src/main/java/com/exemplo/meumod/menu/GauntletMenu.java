@@ -1,5 +1,7 @@
 package com.exemplo.meumod.menu;
 
+import com.exemplo.meumod.item.InfinityStoneType;
+import com.exemplo.meumod.item.StoneItem;
 import com.exemplo.meumod.registry.ModItems;
 import com.exemplo.meumod.registry.ModMenuTypes;
 import net.minecraft.core.NonNullList;
@@ -45,10 +47,16 @@ public class GauntletMenu extends AbstractContainerMenu {
         };
 
         for (int i = 0; i < STONE_SLOTS; i++) {
+            final int slotIdx = i;
             addSlot(new Slot(stoneContainer, i, slotCoords[i][0], slotCoords[i][1]) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return isInfinityStone(stack);
+                    return isCorrectStoneForSlot(slotIdx, stack);
+                }
+
+                @Override
+                public int getMaxStackSize() {
+                    return 1;
                 }
             });
         }
@@ -80,7 +88,37 @@ public class GauntletMenu extends AbstractContainerMenu {
         }
     }
 
+    /** Canonical MCU / 3D-model socket mapping for slots 0..5. */
+    public static InfinityStoneType expectedStoneForSlot(int slotIndex) {
+        return switch (slotIndex) {
+            case 0 -> InfinityStoneType.SOUL;    // Pinky
+            case 1 -> InfinityStoneType.REALITY; // Ring
+            case 2 -> InfinityStoneType.SPACE;   // Middle
+            case 3 -> InfinityStoneType.POWER;   // Index
+            case 4 -> InfinityStoneType.MIND;    // Center (Back of hand)
+            case 5 -> InfinityStoneType.TIME;    // Thumb
+            default -> null;
+        };
+    }
+
+    /** Returns the canonical socket index (0..5) for the given stone stack, or -1 if invalid. */
+    public static int slotForStone(ItemStack stack) {
+        if (stack.isEmpty() || !(stack.getItem() instanceof StoneItem stone)) return -1;
+        for (int i = 0; i < STONE_SLOTS; i++) {
+            if (expectedStoneForSlot(i) == stone.getStoneType()) return i;
+        }
+        return -1;
+    }
+
+    /** Returns true only when stack matches the stone assigned to slotIndex. */
+    public static boolean isCorrectStoneForSlot(int slotIndex, ItemStack stack) {
+        InfinityStoneType expected = expectedStoneForSlot(slotIndex);
+        return expected != null && !stack.isEmpty() && stack.is(expected.item());
+    }
+
     public static ItemStack findGauntlet(Player player) {
+        if (player.getMainHandItem().is(ModItems.MANOPLA.get())) return player.getMainHandItem();
+        if (player.getOffhandItem().is(ModItems.MANOPLA.get())) return player.getOffhandItem();
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.is(ModItems.MANOPLA.get())) return stack;
@@ -108,12 +146,9 @@ public class GauntletMenu extends AbstractContainerMenu {
                 if (!this.moveItemStackTo(stack, STONE_SLOTS, this.slots.size(), true))
                     return ItemStack.EMPTY;
             } else {
-                if (isInfinityStone(stack)) {
-                    if (!this.moveItemStackTo(stack, 0, STONE_SLOTS, false))
-                        return ItemStack.EMPTY;
-                } else {
+                int targetSlot = slotForStone(stack);
+                if (targetSlot < 0 || !this.moveItemStackTo(stack, targetSlot, targetSlot + 1, false))
                     return ItemStack.EMPTY;
-                }
             }
             if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
             else slot.setChanged();
