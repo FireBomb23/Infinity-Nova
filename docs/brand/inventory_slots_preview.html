@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Infinity-Nova - Comparação de Itens In-Game</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 40px;
+      background: #0B0C10;
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 90vh;
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 28px;
+      font-weight: 800;
+      color: #00F0FF;
+    }
+    p {
+      color: #C5C6C7;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    .inventory-bar {
+      display: flex;
+      background: #18171f;
+      border: 2px solid rgba(197, 198, 199, 0.2);
+      border-radius: 12px;
+      padding: 20px;
+      gap: 16px;
+      align-items: center;
+    }
+    .item-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .mc-slot {
+      width: 72px;
+      height: 72px;
+      background: #8F8F8F;
+      border: 3px solid #373737;
+      border-right-color: #FFFFFF;
+      border-bottom-color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 2px 2px 0px #373737;
+    }
+    .mc-slot img {
+      width: 52px;
+      height: 52px;
+      image-rendering: pixelated;
+    }
+    .label {
+      font-size: 11px;
+      color: #C5C6C7;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <h1>INFINITY-NOVA</h1>
+  <p>Slots de Inventário - Proporção e Suavidade Normalizadas</p>
+  
+  <div class="inventory-bar">
+    <div class="item-col">
+      <div class="mc-slot">
+        <img src="../../src/main/resources/assets/infinitynova/textures/item/manopla.png" alt="Manopla">
+      </div>
+      <div class="label" style="color: #FFDD22;">Manopla (Suave)</div>
+    </div>
+    
+    <div class="item-col">
+      <div class="mc-slot">
+        <img src="../../src/main/resources/assets/infinitynova/textures/item/tesseract.png" alt="Tesseract">
+      </div>
+      <div class="label" style="color: #00F0FF;">Tesseract (16x16)</div>
+    </div>
+
+    <div class="item-col">
+      <div class="mc-slot">
+        <img src="../../src/main/resources/assets/infinitynova/textures/item/space_stone.png" alt="Space Stone">
+      </div>
+      <div class="label">Space Stone</div>
+    </div>
+
+    <div class="item-col">
+      <div class="mc-slot">
+        <img src="../../src/main/resources/assets/infinitynova/textures/item/power_stone.png" alt="Power Stone">
+      </div>
+      <div class="label">Power Stone</div>
+    </div>
+
+    <div class="item-col">
+      <div class="mc-slot">
+        <img src="../../src/main/resources/assets/infinitynova/textures/item/mind_stone.png" alt="Mind Stone">
+      </div>
+      <div class="label">Mind Stone</div>
+    </div>
+  </div>
+</body>
+</html>

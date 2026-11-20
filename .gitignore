@@ -29,3 +29,6 @@ Sistema Operativo e Ficheiros de Sistema
 Thumbs.db
 *.tmp
 *.log
+
+# Site tem repositório Git próprio (FireBomb23/infinity-nova-site)
+site/
