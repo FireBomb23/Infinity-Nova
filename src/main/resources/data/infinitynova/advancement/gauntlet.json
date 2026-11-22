@@ -1,0 +1,33 @@
+{
+    "parent":  "infinitynova:tesseract",
+    "display":  {
+                    "icon":  {
+                                 "id":  "infinitynova:gauntlet"
+                             },
+                    "title":  {
+                                  "translate":  "advancement.infinitynova.gauntlet.title"
+                              },
+                    "description":  {
+                                        "translate":  "advancement.infinitynova.gauntlet.description"
+                                    },
+                    "frame":  "goal",
+                    "show_toast":  true,
+                    "announce_to_chat":  true,
+                    "hidden":  false
+                },
+    "criteria":  {
+                     "has_gauntlet":  {
+                                          "trigger":  "minecraft:inventory_changed",
+                                          "conditions":  {
+                                                             "items":  [
+                                                                           {
+                                                                               "items":  "#infinitynova:gauntlet"
+                                                                           }
+                                                                       ]
+                                                         }
+                                      }
+                 },
+    "rewards":  {
+                    "experience":  200
+                }
+}

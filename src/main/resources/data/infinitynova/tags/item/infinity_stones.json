@@ -1,0 +1,11 @@
+{
+    "replace":  false,
+    "values":  [
+                   "#infinitynova:stones/mind",
+                   "#infinitynova:stones/power",
+                   "#infinitynova:stones/reality",
+                   "#infinitynova:stones/soul",
+                   "#infinitynova:stones/space",
+                   "#infinitynova:stones/time"
+               ]
+}

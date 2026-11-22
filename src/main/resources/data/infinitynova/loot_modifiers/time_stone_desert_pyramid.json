@@ -1,0 +1,11 @@
+{
+    "type":  "infinitynova:add_item",
+    "conditions":  [
+                       {
+                           "condition":  "neoforge:loot_table_id",
+                           "loot_table_id":  "minecraft:chests/desert_pyramid"
+                       }
+                   ],
+    "item":  "infinitynova:time_stone",
+    "chance":  0.01
+}

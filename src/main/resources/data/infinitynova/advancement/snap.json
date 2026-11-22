@@ -1,0 +1,26 @@
+{
+    "parent":  "infinitynova:first_cast",
+    "display":  {
+                    "icon":  {
+                                 "id":  "infinitynova:gauntlet"
+                             },
+                    "title":  {
+                                  "translate":  "advancement.infinitynova.snap.title"
+                              },
+                    "description":  {
+                                        "translate":  "advancement.infinitynova.snap.description"
+                                    },
+                    "frame":  "challenge",
+                    "show_toast":  true,
+                    "announce_to_chat":  true,
+                    "hidden":  true
+                },
+    "criteria":  {
+                     "perform_snap":  {
+                                          "trigger":  "infinitynova:snap"
+                                      }
+                 },
+    "rewards":  {
+                    "experience":  1000
+                }
+}

@@ -1,0 +1,26 @@
+{
+    "parent":  "infinitynova:socket_stone",
+    "display":  {
+                    "icon":  {
+                                 "id":  "infinitynova:space_stone"
+                             },
+                    "title":  {
+                                  "translate":  "advancement.infinitynova.first_cast.title"
+                              },
+                    "description":  {
+                                        "translate":  "advancement.infinitynova.first_cast.description"
+                                    },
+                    "frame":  "task",
+                    "show_toast":  true,
+                    "announce_to_chat":  true,
+                    "hidden":  false
+                },
+    "criteria":  {
+                     "cast":  {
+                                  "trigger":  "infinitynova:cast_ability"
+                              }
+                 },
+    "rewards":  {
+                    "experience":  100
+                }
+}

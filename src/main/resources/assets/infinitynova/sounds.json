@@ -1,9 +1,104 @@
 {
   "snap": {
+    "subtitle": "subtitles.infinitynova.snap",
     "sounds": [
       {
         "name": "infinitynova:snap",
         "volume": 1.0
+      }
+    ]
+  },
+  "stone_socket": {
+    "subtitle": "subtitles.infinitynova.stone_socket",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.amethyst_cluster.place",
+        "volume": 0.9,
+        "pitch": 1.25
+      },
+      {
+        "type": "event",
+        "name": "minecraft:block.beacon.power_select",
+        "volume": 0.55,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "power_cast": {
+    "subtitle": "subtitles.infinitynova.power_cast",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.warden.sonic_boom",
+        "volume": 0.65,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "space_cast": {
+    "subtitle": "subtitles.infinitynova.space_cast",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.enderman.teleport",
+        "volume": 0.8,
+        "pitch": 1.15
+      }
+    ]
+  },
+  "reality_cast": {
+    "subtitle": "subtitles.infinitynova.reality_cast",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.beacon.power_select",
+        "volume": 0.85,
+        "pitch": 0.85
+      }
+    ]
+  },
+  "soul_cast": {
+    "subtitle": "subtitles.infinitynova.soul_cast",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:particle.soul_escape",
+        "volume": 1.0,
+        "pitch": 0.95
+      }
+    ]
+  },
+  "time_cast": {
+    "subtitle": "subtitles.infinitynova.time_cast",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.amethyst_block.chime",
+        "volume": 0.9,
+        "pitch": 0.75
+      }
+    ]
+  },
+  "mind_cast": {
+    "subtitle": "subtitles.infinitynova.mind_cast",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.enchantment_table.use",
+        "volume": 0.85,
+        "pitch": 1.35
+      }
+    ]
+  },
+  "tesseract_pulse": {
+    "subtitle": "subtitles.infinitynova.tesseract_pulse",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.beacon.ambient",
+        "volume": 0.6,
+        "pitch": 1.3
       }
     ]
   }

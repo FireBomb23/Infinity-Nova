@@ -1,0 +1,26 @@
+{
+    "parent":  "infinitynova:gauntlet",
+    "display":  {
+                    "icon":  {
+                                 "id":  "infinitynova:mind_stone"
+                             },
+                    "title":  {
+                                  "translate":  "advancement.infinitynova.socket_stone.title"
+                              },
+                    "description":  {
+                                        "translate":  "advancement.infinitynova.socket_stone.description"
+                                    },
+                    "frame":  "task",
+                    "show_toast":  true,
+                    "announce_to_chat":  true,
+                    "hidden":  false
+                },
+    "criteria":  {
+                     "socketed":  {
+                                      "trigger":  "infinitynova:socket_stone"
+                                  }
+                 },
+    "rewards":  {
+                    "experience":  100
+                }
+}

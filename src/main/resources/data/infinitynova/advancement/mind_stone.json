@@ -1,0 +1,33 @@
+{
+    "parent":  "infinitynova:first_stone",
+    "display":  {
+                    "icon":  {
+                                 "id":  "infinitynova:mind_stone"
+                             },
+                    "title":  {
+                                  "translate":  "advancement.infinitynova.mind_stone.title"
+                              },
+                    "description":  {
+                                        "translate":  "advancement.infinitynova.mind_stone.description"
+                                    },
+                    "frame":  "task",
+                    "show_toast":  true,
+                    "announce_to_chat":  true,
+                    "hidden":  false
+                },
+    "criteria":  {
+                     "has_mind_stone":  {
+                                            "trigger":  "minecraft:inventory_changed",
+                                            "conditions":  {
+                                                               "items":  [
+                                                                             {
+                                                                                 "items":  "#infinitynova:stones/mind"
+                                                                             }
+                                                                         ]
+                                                           }
+                                        }
+                 },
+    "rewards":  {
+                    "experience":  75
+                }
+}

@@ -1,0 +1,30 @@
+{
+    "display":  {
+                    "icon":  {
+                                 "id":  "infinitynova:gauntlet"
+                             },
+                    "title":  {
+                                  "translate":  "advancement.infinitynova.root.title"
+                              },
+                    "description":  {
+                                        "translate":  "advancement.infinitynova.root.description"
+                                    },
+                    "background":  "minecraft:textures/block/crying_obsidian.png",
+                    "frame":  "task",
+                    "show_toast":  false,
+                    "announce_to_chat":  false,
+                    "hidden":  false
+                },
+    "criteria":  {
+                     "has_artifact":  {
+                                          "trigger":  "minecraft:inventory_changed",
+                                          "conditions":  {
+                                                             "items":  [
+                                                                           {
+                                                                               "items":  "#infinitynova:cosmic_artifacts"
+                                                                           }
+                                                                       ]
+                                                         }
+                                      }
+                 }
+}

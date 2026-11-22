@@ -1,0 +1,83 @@
+{
+    "parent":  "infinitynova:first_stone",
+    "display":  {
+                    "icon":  {
+                                 "id":  "infinitynova:soul_stone"
+                             },
+                    "title":  {
+                                  "translate":  "advancement.infinitynova.all_stones.title"
+                              },
+                    "description":  {
+                                        "translate":  "advancement.infinitynova.all_stones.description"
+                                    },
+                    "frame":  "goal",
+                    "show_toast":  true,
+                    "announce_to_chat":  true,
+                    "hidden":  false
+                },
+    "criteria":  {
+                     "mind_stone":  {
+                                        "trigger":  "minecraft:inventory_changed",
+                                        "conditions":  {
+                                                           "items":  [
+                                                                         {
+                                                                             "items":  "#infinitynova:stones/mind"
+                                                                         }
+                                                                     ]
+                                                       }
+                                    },
+                     "power_stone":  {
+                                         "trigger":  "minecraft:inventory_changed",
+                                         "conditions":  {
+                                                            "items":  [
+                                                                          {
+                                                                              "items":  "#infinitynova:stones/power"
+                                                                          }
+                                                                      ]
+                                                        }
+                                     },
+                     "reality_stone":  {
+                                           "trigger":  "minecraft:inventory_changed",
+                                           "conditions":  {
+                                                              "items":  [
+                                                                            {
+                                                                                "items":  "#infinitynova:stones/reality"
+                                                                            }
+                                                                        ]
+                                                          }
+                                       },
+                     "soul_stone":  {
+                                        "trigger":  "minecraft:inventory_changed",
+                                        "conditions":  {
+                                                           "items":  [
+                                                                         {
+                                                                             "items":  "#infinitynova:stones/soul"
+                                                                         }
+                                                                     ]
+                                                       }
+                                    },
+                     "space_stone":  {
+                                         "trigger":  "minecraft:inventory_changed",
+                                         "conditions":  {
+                                                            "items":  [
+                                                                          {
+                                                                              "items":  "#infinitynova:stones/space"
+                                                                          }
+                                                                      ]
+                                                        }
+                                     },
+                     "time_stone":  {
+                                        "trigger":  "minecraft:inventory_changed",
+                                        "conditions":  {
+                                                           "items":  [
+                                                                         {
+                                                                             "items":  "#infinitynova:stones/time"
+                                                                         }
+                                                                     ]
+                                                       }
+                                    }
+                 },
+    "rewards":  {
+                    "experience":  500
+                }
+}

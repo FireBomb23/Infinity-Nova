@@ -1,0 +1,11 @@
+{
+    "type":  "infinitynova:add_item",
+    "conditions":  [
+                       {
+                           "condition":  "neoforge:loot_table_id",
+                           "loot_table_id":  "minecraft:chests/trial_chambers/reward_ominous_unique"
+                       }
+                   ],
+    "item":  "infinitynova:reality_stone",
+    "chance":  0.02
+}

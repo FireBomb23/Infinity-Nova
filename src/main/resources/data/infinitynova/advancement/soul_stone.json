@@ -1,0 +1,33 @@
+{
+    "parent":  "infinitynova:first_stone",
+    "display":  {
+                    "icon":  {
+                                 "id":  "infinitynova:soul_stone"
+                             },
+                    "title":  {
+                                  "translate":  "advancement.infinitynova.soul_stone.title"
+                              },
+                    "description":  {
+                                        "translate":  "advancement.infinitynova.soul_stone.description"
+                                    },
+                    "frame":  "task",
+                    "show_toast":  true,
+                    "announce_to_chat":  true,
+                    "hidden":  false
+                },
+    "criteria":  {
+                     "has_soul_stone":  {
+                                            "trigger":  "minecraft:inventory_changed",
+                                            "conditions":  {
+                                                               "items":  [
+                                                                             {
+                                                                                 "items":  "#infinitynova:stones/soul"
+                                                                             }
+                                                                         ]
+                                                           }
+                                        }
+                 },
+    "rewards":  {
+                    "experience":  75
+                }
+}
