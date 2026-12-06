@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["GCG", "ETE", "GGG"],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "C": { "item": "minecraft:clock" },
+    "E": { "item": "minecraft:emerald" },
+    "T": { "item": "infinitynova:time_stone" }
+  },
+  "result": { "id": "infinitynova:eye_of_agamotto", "count": 1 }
+}

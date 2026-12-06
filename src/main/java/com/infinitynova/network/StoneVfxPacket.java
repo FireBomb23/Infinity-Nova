@@ -1,11 +1,12 @@
 package com.infinitynova.network;
 
 import com.infinitynova.InfinityNova;
-import com.infinitynova.client.GauntletVfxRenderer;
+import com.infinitynova.client.ClientPayloadHandler;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
@@ -74,6 +75,8 @@ public record StoneVfxPacket(
     }
 
     public static void handle(StoneVfxPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> GauntletVfxRenderer.spawnEffect(packet));
+        if (FMLEnvironment.dist.isClient()) {
+            ClientPayloadHandler.handleStoneVfx(packet, context);
+        }
     }
 }

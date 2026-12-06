@@ -1,0 +1,11 @@
+{
+  "type": "infinitynova:add_item",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:chests/woodland_mansion"
+    }
+  ],
+  "item": "infinitynova:aether",
+  "chance": 0.015
+}

@@ -18,6 +18,7 @@ import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
 import javax.annotation.Nullable;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -40,6 +41,10 @@ public class StoneWheelScreen extends Screen {
         this.equippedStones = equippedStones;
     }
 
+    private float wheelScale() {
+        return Math.max(0.55f, Math.min(1.0f, (Math.min(this.width, this.height) - 56.0f) / 220.0f));
+    }
+
     @Override
     public boolean isPauseScreen() {
         return false;
@@ -56,8 +61,7 @@ public class StoneWheelScreen extends Screen {
         }
 
         long window = minecraft.getWindow().getWindow();
-        int wheelKey = ModKeyBindings.STONE_WHEEL.getKey().getValue();
-        boolean rDown = wheelKey >= 0 && InputConstants.isKeyDown(window, wheelKey);
+        boolean rDown = ClientEventHandler.isKeyMappingDown(window, ModKeyBindings.STONE_WHEEL);
 
         if (rDown && !rKeyReleasedOnce && ticksOpen >= 4) {
             heldLongEnoughToReleaseArm = true;
@@ -75,10 +79,14 @@ public class StoneWheelScreen extends Screen {
 
     @Nullable
     private InfinityStoneType getHoveredStone(double mouseX, double mouseY) {
+        float scale = wheelScale();
+        float innerR = INNER_RADIUS * scale;
+        float outerR = OUTER_RADIUS * scale;
+
         double dx = mouseX - (this.width / 2.0);
         double dy = mouseY - (this.height / 2.0);
         double dist = Math.hypot(dx, dy);
-        if (dist < INNER_RADIUS || dist > OUTER_RADIUS + 42.0) {
+        if (dist < innerR || dist > outerR + 42.0 * scale) {
             return null;
         }
 
@@ -113,6 +121,12 @@ public class StoneWheelScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (rKeyReleasedOnce
+                && ModKeyBindings.STONE_WHEEL.getKey().getType() == InputConstants.Type.MOUSE
+                && button == ModKeyBindings.STONE_WHEEL.getKey().getValue()) {
+            onClose();
+            return true;
+        }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             confirmSelection(getHoveredStone(mouseX, mouseY));
             return true;
@@ -169,13 +183,17 @@ public class StoneWheelScreen extends Screen {
         BufferBuilder bb = tess.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         Matrix4f mat = graphics.pose().last().pose();
 
+        float scale = wheelScale();
+        float innerR = INNER_RADIUS * scale;
+        float outerR = OUTER_RADIUS * scale;
+
         for (InfinityStoneType stone : InfinityStoneType.values()) {
             boolean equipped = equippedStones.contains(stone);
             boolean isHovered = stone == hovered && equipped;
             boolean isArmed = stone == HweiClientState.getArmedStone();
 
-            float outer = isHovered ? OUTER_RADIUS + 8.0f : OUTER_RADIUS;
-            float inner = INNER_RADIUS;
+            float outer = isHovered ? outerR + 8.0f * scale : outerR;
+            float inner = innerR;
 
             int rgb = stone.colorArgb() & 0x00FFFFFF;
             int r = (rgb >> 16) & 0xFF;
@@ -207,7 +225,7 @@ public class StoneWheelScreen extends Screen {
                     int rimG = isHovered ? 255 : g;
                     int rimB = isHovered ? 255 : b;
                     int rimA = isHovered ? 245 : (isArmed ? 210 : 150);
-                    float rimInner = outer - 3.0f;
+                    float rimInner = outer - 3.0f * scale;
                     bb.addVertex(mat, cx + c0 * rimInner, cy + s0 * rimInner, 0).setColor(rimR, rimG, rimB, rimA);
                     bb.addVertex(mat, cx + c0 * outer,    cy + s0 * outer,    0).setColor(rimR, rimG, rimB, rimA);
                     bb.addVertex(mat, cx + c1 * outer,    cy + s1 * outer,    0).setColor(rimR, rimG, rimB, rimA);
@@ -225,29 +243,70 @@ public class StoneWheelScreen extends Screen {
     }
 
     private void drawCenterHub(GuiGraphics graphics, int cx, int cy, @Nullable InfinityStoneType hovered) {
+        float scale = wheelScale();
+        float innerR = INNER_RADIUS * scale;
+        float outerR = OUTER_RADIUS * scale;
+        int maxInnerW = Math.max(24, Math.round(innerR * 2.0f - 6.0f));
+
         if (hovered != null && equippedStones.contains(hovered)) {
+            String compactTitle = this.font.plainSubstrByWidth(
+                    Component.translatable(hovered.translationKey()).getString(), maxInnerW);
+            graphics.drawCenteredString(this.font, compactTitle, cx, cy - 4, hovered.glowArgb());
+
             Component title = Component.translatable(hovered.translationKey());
-            graphics.drawCenteredString(this.font, title, cx, cy - 18, hovered.glowArgb());
+            String lmb = Component.translatable("hud.infinitynova.key_lmb").getString() + " ";
+            String rmb = Component.translatable("hud.infinitynova.key_rmb").getString() + " ";
+            String swap = "[" + (this.minecraft != null
+                    ? this.minecraft.options.keySwapOffhand.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT)
+                    : "F") + "] ";
+
+            Component[] lines = {
+                    Component.literal(lmb).append(Component.translatable(hovered.ability(0).translationKey())),
+                    Component.literal(rmb).append(Component.translatable(hovered.ability(1).translationKey())),
+                    Component.literal(swap).append(Component.translatable(hovered.ability(2).translationKey()))
+            };
+
+            int maxLineW = this.font.width(title);
+            for (Component line : lines) {
+                maxLineW = Math.max(maxLineW, this.font.width(line));
+            }
+            int boxW = maxLineW + 16;
+            int boxH = 48;
+            int boxX = cx - boxW / 2;
+            int boxY = Math.min(this.height - boxH - 4, cy + Math.round(outerR) + 12);
+
+            graphics.fill(boxX, boxY, boxX + boxW, boxY + boxH, 0xCC101018);
+            graphics.renderOutline(boxX, boxY, boxW, boxH, hovered.colorArgb());
+            graphics.drawCenteredString(this.font, title, cx, boxY + 4, hovered.glowArgb());
             for (int i = 0; i < 3; i++) {
-                String tag = switch (i) {
-                    case 0 -> "[Esq] ";
-                    case 1 -> "[Dir] ";
-                    default -> "[F] ";
-                };
-                Component line = Component.literal(tag).append(Component.translatable(hovered.ability(i).translationKey()));
-                graphics.drawCenteredString(this.font, line, cx, cy - 4 + i * 10, 0xFFE6E6E6);
+                graphics.drawCenteredString(this.font, lines[i], cx, boxY + 16 + i * 10, 0xFFE6E6E6);
             }
         } else if (hovered != null) {
-            graphics.drawCenteredString(this.font, Component.translatable(hovered.translationKey()), cx, cy - 8, 0xFF777777);
-            graphics.drawCenteredString(this.font, Component.translatable("hud.infinitynova.not_equipped"), cx, cy + 4, 0xFFAA4444);
+            String compactMissing = this.font.plainSubstrByWidth(
+                    Component.translatable("hud.infinitynova.not_equipped").getString(), maxInnerW);
+            graphics.drawCenteredString(this.font, compactMissing, cx, cy - 4, 0xFFAA4444);
+
+            Component title = Component.translatable(hovered.translationKey());
+            Component missing = Component.translatable("hud.infinitynova.not_equipped");
+            int boxW = Math.max(this.font.width(title), this.font.width(missing)) + 16;
+            int boxH = 28;
+            int boxX = cx - boxW / 2;
+            int boxY = Math.min(this.height - boxH - 4, cy + Math.round(outerR) + 12);
+
+            graphics.fill(boxX, boxY, boxX + boxW, boxY + boxH, 0xCC101018);
+            graphics.renderOutline(boxX, boxY, boxW, boxH, 0xFF555566);
+            graphics.drawCenteredString(this.font, title, cx, boxY + 4, 0xFF888888);
+            graphics.drawCenteredString(this.font, missing, cx, boxY + 15, 0xFFAA4444);
         } else {
             String key = HweiClientState.isArmed() ? "hud.infinitynova.center_disarm" : "hud.infinitynova.center_pick";
-            graphics.drawCenteredString(this.font, Component.translatable(key), cx, cy - 4, 0xFFCCCCCC);
+            String compact = this.font.plainSubstrByWidth(Component.translatable(key).getString(), maxInnerW);
+            graphics.drawCenteredString(this.font, compact, cx, cy - 4, 0xFFCCCCCC);
         }
     }
 
     private void drawStoneIcons(GuiGraphics graphics, int cx, int cy, @Nullable InfinityStoneType hovered) {
-        float iconRadius = (INNER_RADIUS + OUTER_RADIUS) * 0.52f;
+        float scale = wheelScale();
+        float iconRadius = (INNER_RADIUS + OUTER_RADIUS) * 0.52f * scale;
         for (InfinityStoneType stone : InfinityStoneType.values()) {
             double angle = -Math.PI / 2.0 + stone.id() * (Math.PI / 3.0);
             int ix = Math.round(cx + (float) Math.cos(angle) * iconRadius);

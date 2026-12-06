@@ -1,7 +1,7 @@
 package com.infinitynova.client;
 
-import com.infinitynova.event.ScepterEventHandler;
 import com.infinitynova.item.InfinityStoneType;
+import com.infinitynova.item.ReceptacleType;
 import com.infinitynova.registry.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
@@ -13,16 +13,17 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * Client-side state for the 2-step Hwei Gauntlet &amp; Loki's Scepter mechanics:
- * currently armed Stone/Scepter and live countdowns for all ability slots.
+ * Client-side state for the 2-step Hwei Gauntlet &amp; cosmic receptacle mechanics:
+ * currently armed Stone/Receptacle and live countdowns for all ability slots.
  */
 public final class HweiClientState {
 
     @Nullable
     private static InfinityStoneType armedStone = null;
-    private static boolean scepterArmed = false;
+    @Nullable
+    private static ReceptacleType armedReceptacle = null;
     private static final int[][] COOLDOWNS = new int[InfinityStoneType.values().length][3];
-    private static final int[] SCEPTER_COOLDOWNS = new int[4];
+    private static final int[][] RECEPTACLE_COOLDOWNS = new int[ReceptacleType.values().length][4];
 
     private HweiClientState() {}
 
@@ -37,33 +38,60 @@ public final class HweiClientState {
 
     public static void arm(@Nullable InfinityStoneType stone) {
         armedStone = stone;
-        if (stone != null) scepterArmed = false;
+        if (stone != null) armedReceptacle = null;
     }
 
     public static void disarm() {
         armedStone = null;
     }
 
-    public static boolean isScepterArmed() {
-        return scepterArmed;
+    @Nullable
+    public static ReceptacleType getArmedReceptacle() {
+        return armedReceptacle;
     }
 
-    public static boolean toggleScepterArmed() {
-        scepterArmed = !scepterArmed;
-        if (scepterArmed) armedStone = null;
-        return scepterArmed;
+    public static boolean isReceptacleArmed() {
+        return armedReceptacle != null;
     }
 
-    public static void disarmScepter() {
-        scepterArmed = false;
+    public static boolean toggleReceptacleArmed(ReceptacleType type) {
+        if (armedReceptacle == type) {
+            armedReceptacle = null;
+            return false;
+        }
+        armedReceptacle = type;
+        if (armedReceptacle != null) armedStone = null;
+        return armedReceptacle != null;
+    }
+
+    public static void disarmReceptacle() {
+        armedReceptacle = null;
+    }
+
+    public static void reset() {
+        armedStone = null;
+        armedReceptacle = null;
+        for (int s = 0; s < COOLDOWNS.length; s++) {
+            for (int a = 0; a < COOLDOWNS[s].length; a++) {
+                COOLDOWNS[s][a] = 0;
+            }
+        }
+        for (int r = 0; r < RECEPTACLE_COOLDOWNS.length; r++) {
+            for (int a = 0; a < RECEPTACLE_COOLDOWNS[r].length; a++) {
+                RECEPTACLE_COOLDOWNS[r][a] = 0;
+            }
+        }
     }
 
     public static void setCooldown(int stoneId, int abilityIndex, int ticks, boolean disarm) {
-        if (stoneId == ScepterEventHandler.SCEPTER_CHANNEL_ID) {
-            if (abilityIndex >= 0 && abilityIndex < SCEPTER_COOLDOWNS.length) {
-                SCEPTER_COOLDOWNS[abilityIndex] = Math.max(0, ticks);
+        ReceptacleType rec = ReceptacleType.byChannelId(stoneId);
+        if (rec != null) {
+            if (abilityIndex >= 0 && abilityIndex < 4) {
+                RECEPTACLE_COOLDOWNS[rec.ordinal()][abilityIndex] = Math.max(0, ticks);
             }
-            if (disarm) scepterArmed = false;
+            if (disarm && armedReceptacle == rec) {
+                armedReceptacle = null;
+            }
             return;
         }
         if (stoneId >= 0 && stoneId < COOLDOWNS.length && abilityIndex >= 0 && abilityIndex < 3) {
@@ -79,9 +107,9 @@ public final class HweiClientState {
         return COOLDOWNS[stone.id()][abilityIndex];
     }
 
-    public static int getScepterCooldownTicks(int abilityIndex) {
-        if (abilityIndex < 0 || abilityIndex >= SCEPTER_COOLDOWNS.length) return 0;
-        return SCEPTER_COOLDOWNS[abilityIndex];
+    public static int getReceptacleCooldownTicks(@Nullable ReceptacleType type, int abilityIndex) {
+        if (type == null || abilityIndex < 0 || abilityIndex > 3) return 0;
+        return RECEPTACLE_COOLDOWNS[type.ordinal()][abilityIndex];
     }
 
     public static void tick(Minecraft mc) {
@@ -90,8 +118,10 @@ public final class HweiClientState {
                 if (COOLDOWNS[s][a] > 0) COOLDOWNS[s][a]--;
             }
         }
-        for (int a = 0; a < SCEPTER_COOLDOWNS.length; a++) {
-            if (SCEPTER_COOLDOWNS[a] > 0) SCEPTER_COOLDOWNS[a]--;
+        for (int r = 0; r < RECEPTACLE_COOLDOWNS.length; r++) {
+            for (int a = 0; a < 4; a++) {
+                if (RECEPTACLE_COOLDOWNS[r][a] > 0) RECEPTACLE_COOLDOWNS[r][a]--;
+            }
         }
         if (armedStone != null) {
             ItemStack gauntlet = getHeldGauntlet(mc);
@@ -99,8 +129,8 @@ public final class HweiClientState {
                 armedStone = null;
             }
         }
-        if (scepterArmed && getHeldScepter(mc).isEmpty()) {
-            scepterArmed = false;
+        if (armedReceptacle != null && !isHoldingReceptacle(mc, armedReceptacle)) {
+            armedReceptacle = null;
         }
     }
 
@@ -111,11 +141,14 @@ public final class HweiClientState {
         return ItemStack.EMPTY;
     }
 
-    public static ItemStack getHeldScepter(Minecraft mc) {
-        if (mc.player == null) return ItemStack.EMPTY;
-        if (mc.player.getMainHandItem().is(ModItems.LOKI_SCEPTER.get())) return mc.player.getMainHandItem();
-        if (mc.player.getOffhandItem().is(ModItems.LOKI_SCEPTER.get())) return mc.player.getOffhandItem();
-        return ItemStack.EMPTY;
+    @Nullable
+    public static ReceptacleType getHeldReceptacle(Minecraft mc) {
+        if (mc.player == null) return null;
+        return ReceptacleType.findHeldReceptacle(mc.player);
+    }
+
+    public static boolean isHoldingReceptacle(Minecraft mc, @Nullable ReceptacleType type) {
+        return mc.player != null && !ReceptacleType.findHeldStack(mc.player, type).isEmpty();
     }
 
     public static Set<InfinityStoneType> getEquippedStones(ItemStack gauntlet) {

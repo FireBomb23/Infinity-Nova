@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["INI", "APA", "INI"],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "N": { "item": "minecraft:netherite_scrap" },
+    "A": { "item": "minecraft:amethyst_shard" },
+    "P": { "item": "infinitynova:power_stone" }
+  },
+  "result": { "id": "infinitynova:power_orb", "count": 1 }
+}

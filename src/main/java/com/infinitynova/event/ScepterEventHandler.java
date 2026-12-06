@@ -18,6 +18,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
@@ -30,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import software.bernie.geckolib.animatable.GeoItem;
@@ -146,7 +148,8 @@ public final class ScepterEventHandler {
         // Pierce up to 3 enemies along the beam
         AABB beamBox = player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1.2);
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, beamBox,
-                e -> e != player && e.isAlive() && !e.isSpectator());
+                e -> e != player && e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand)
+                        && (!(e instanceof Player p) || StoneEventHandler.canAffectPlayer(player, p)));
         List<LivingEntity> pierced = new ArrayList<>();
         for (LivingEntity e : candidates) {
             if (e.getBoundingBox().inflate(0.55).clip(eye, end).isPresent()) {
@@ -159,10 +162,10 @@ public final class ScepterEventHandler {
         Vec3 impact = hitTargets.isEmpty() ? end : hitTargets.get(hitTargets.size() - 1).position()
                 .add(0, hitTargets.get(hitTargets.size() - 1).getBbHeight() * 0.5, 0);
 
-        PacketDistributor.sendToAllPlayers(new StoneVfxPacket(
+        StoneEventHandler.sendVfx(level,
                 StoneVfxPacket.TYPE_MIND_BEAM,
                 eye.x, eye.y - 0.15, eye.z,
-                impact.x, impact.y, impact.z, 1.35f));
+                impact.x, impact.y, impact.z, 1.35f);
 
         int steps = Math.max(8, (int) (eye.distanceTo(impact) * 2.0));
         for (int i = 1; i <= steps; i++) {
@@ -186,7 +189,8 @@ public final class ScepterEventHandler {
         // Splash shockwave at beam impact
         for (LivingEntity splash : level.getEntitiesOfClass(LivingEntity.class,
                 new AABB(impact, impact).inflate(2.6),
-                e -> e != player && e.isAlive() && !hitTargets.contains(e))) {
+                e -> e != player && e.isAlive() && !hitTargets.contains(e) && !(e instanceof ArmorStand)
+                        && (!(e instanceof Player p) || StoneEventHandler.canAffectPlayer(player, p)))) {
             StoneEventHandler.hurtEntity(splash, level.damageSources().indirectMagic(player, player), 5.0f, level);
             splash.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
         }
@@ -239,10 +243,10 @@ public final class ScepterEventHandler {
         SUBJUGATED.put(mob.getUUID(), new SubjugatedEntry(mob, owner.getUUID(), level, durationTicks));
         assignHostileTarget(level, owner, mob);
 
-        PacketDistributor.sendToAllPlayers(new StoneVfxPacket(
+        StoneEventHandler.sendVfx(level,
                 StoneVfxPacket.TYPE_MIND_DOME,
                 mob.getX(), mob.getY() + mob.getBbHeight() * 0.5, mob.getZ(),
-                0, 0, 0, Math.max(1.8f, mob.getBbWidth() * 2.0f)));
+                0, 0, 0, Math.max(1.8f, mob.getBbWidth() * 2.0f));
         level.sendParticles(ModParticles.MIND_MOTE.get(), mob.getX(), mob.getEyeY(), mob.getZ(), 22, 0.35, 0.35, 0.35, 0.04);
         level.sendParticles(ModParticles.SPACE_WARP.get(), mob.getX(), mob.getEyeY(), mob.getZ(), 16, 0.35, 0.35, 0.35, 0.05);
         level.playSound(null, mob.blockPosition(), ModSounds.MIND_CAST.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
@@ -264,14 +268,14 @@ public final class ScepterEventHandler {
 
     private static boolean castPsychicSlam(ServerLevel level, ServerPlayer player) {
         double radius = 8.0 * CommonConfig.INSTANCE.globalRangeMultiplier.get();
-        PacketDistributor.sendToAllPlayers(new StoneVfxPacket(
+        StoneEventHandler.sendVfx(level,
                 StoneVfxPacket.TYPE_MIND_DOME,
                 player.getX(), player.getY() + 0.3, player.getZ(),
-                0, 0, 0, (float) radius));
-        PacketDistributor.sendToAllPlayers(new StoneVfxPacket(
+                0, 0, 0, (float) radius);
+        StoneEventHandler.sendVfx(level,
                 StoneVfxPacket.TYPE_POWER_SHOCKWAVE,
                 player.getX(), player.getY() + 0.1, player.getZ(),
-                0, 0, 0, (float) (radius * 1.1)));
+                0, 0, 0, (float) (radius * 1.1));
 
         level.sendParticles(ModParticles.SPACE_WARP.get(),
                 player.getX(), player.getY() + 0.5, player.getZ(), 42, 2.2, 0.4, 2.2, 0.12);
@@ -280,8 +284,9 @@ public final class ScepterEventHandler {
 
         List<LivingEntity> enemies = level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(radius),
-                e -> e != player && e.isAlive() && !e.isSpectator()
-                        && !(e instanceof Mob m && isSubjugatedBy(m, player.getUUID())));
+                e -> e != player && e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand)
+                        && !(e instanceof Mob m && isSubjugatedBy(m, player.getUUID()))
+                        && (!(e instanceof Player p) || StoneEventHandler.canAffectPlayer(player, p)));
 
         Mob closestSurvivor = null;
         double closestDist = Double.MAX_VALUE;
@@ -318,12 +323,13 @@ public final class ScepterEventHandler {
         Vec3 origin = player.position();
         level.sendParticles(ModParticles.SPACE_WARP.get(), origin.x, origin.y + 1.0, origin.z, 36, 0.7, 0.9, 0.7, 0.08);
         level.sendParticles(ModParticles.MIND_MOTE.get(), origin.x, origin.y + 1.0, origin.z, 28, 0.7, 0.9, 0.7, 0.06);
-        PacketDistributor.sendToAllPlayers(new StoneVfxPacket(
-                StoneVfxPacket.TYPE_REALITY_MIRAGE, origin.x, origin.y + 0.5, origin.z, 0, 0, 0, 4.0f));
+        StoneEventHandler.sendVfx(level,
+                StoneVfxPacket.TYPE_REALITY_MIRAGE, origin.x, origin.y + 0.5, origin.z, 0, 0, 0, 4.0f);
 
         // Wipe aggro and blind enemies within 10 blocks
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(10.0),
-                ent -> ent != player && ent.isAlive() && !ent.isSpectator())) {
+                ent -> ent != player && ent.isAlive() && !ent.isSpectator() && !(ent instanceof ArmorStand)
+                        && (!(ent instanceof Player p) || StoneEventHandler.canAffectPlayer(player, p)))) {
             if (e instanceof Mob m && m.getTarget() == player) {
                 m.setTarget(null);
             }
@@ -388,5 +394,12 @@ public final class ScepterEventHandler {
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         COOLDOWNS.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        COOLDOWNS.clear();
+        PSYCHIC_MARKS.clear();
+        SUBJUGATED.clear();
     }
 }

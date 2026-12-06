@@ -1,0 +1,33 @@
+{
+  "parent": "infinitynova:root",
+  "display": {
+    "icon": {
+      "id": "infinitynova:eye_of_agamotto"
+    },
+    "title": {
+      "translate": "advancement.infinitynova.eye_of_agamotto.title"
+    },
+    "description": {
+      "translate": "advancement.infinitynova.eye_of_agamotto.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_eye_of_agamotto": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#infinitynova:eye_of_agamotto"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

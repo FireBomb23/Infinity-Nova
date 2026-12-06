@@ -1,0 +1,33 @@
+{
+  "parent": "infinitynova:root",
+  "display": {
+    "icon": {
+      "id": "infinitynova:aether"
+    },
+    "title": {
+      "translate": "advancement.infinitynova.aether.title"
+    },
+    "description": {
+      "translate": "advancement.infinitynova.aether.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_aether": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#infinitynova:aether"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

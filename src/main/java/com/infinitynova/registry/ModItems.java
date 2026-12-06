@@ -1,13 +1,17 @@
 package com.infinitynova.registry;
 
 import com.infinitynova.InfinityNova;
+import com.infinitynova.item.AetherItem;
+import com.infinitynova.item.EyeOfAgamottoItem;
 import com.infinitynova.item.GauntletItem;
 import com.infinitynova.item.InfinityStoneType;
 import com.infinitynova.item.LokiScepterItem;
+import com.infinitynova.item.PowerOrbItem;
 import com.infinitynova.item.StoneItem;
 import com.infinitynova.item.TesseractItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -44,7 +48,7 @@ public class ModItems {
     // Tesseract — Cubo Cósmico animado em 3D
     public static final DeferredItem<TesseractItem> TESSERACT =
             ITEMS.register("tesseract", () -> new TesseractItem(
-                    new Item.Properties().stacksTo(1), ChatFormatting.BLUE));
+                    new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC), ChatFormatting.BLUE));
 
     // Infinity Gauntlet
     public static final DeferredItem<GauntletItem> GAUNTLET =
@@ -55,4 +59,19 @@ public class ModItems {
     public static final DeferredItem<LokiScepterItem> LOKI_SCEPTER =
             ITEMS.register("loki_scepter", () -> new LokiScepterItem(
                     new Item.Properties().stacksTo(1).attributes(LokiScepterItem.createAttributes()), ChatFormatting.AQUA));
+
+    // Eye of Agamotto — Kamar-Taj amulet housing the Time Stone
+    public static final DeferredItem<EyeOfAgamottoItem> EYE_OF_AGAMOTTO =
+            ITEMS.register("eye_of_agamotto", () -> new EyeOfAgamottoItem(
+                    new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC), ChatFormatting.GREEN));
+
+    // The Orb — Morag containment sphere housing the Power Stone
+    public static final DeferredItem<PowerOrbItem> POWER_ORB =
+            ITEMS.register("power_orb", () -> new PowerOrbItem(
+                    new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC), ChatFormatting.DARK_PURPLE));
+
+    // The Aether — fluid dark-matter form of the Reality Stone
+    public static final DeferredItem<AetherItem> AETHER =
+            ITEMS.register("aether", () -> new AetherItem(
+                    new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC), ChatFormatting.RED));
 }

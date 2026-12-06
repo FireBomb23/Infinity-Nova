@@ -1,0 +1,14 @@
+{
+  "type": "infinitynova:add_item",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:entities/wither"
+    },
+    {
+      "condition": "minecraft:killed_by_player"
+    }
+  ],
+  "item": "infinitynova:power_orb",
+  "chance": 0.04
+}

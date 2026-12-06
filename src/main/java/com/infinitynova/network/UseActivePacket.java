@@ -3,10 +3,12 @@ package com.infinitynova.network;
 import com.infinitynova.InfinityNova;
 import com.infinitynova.config.CommonConfig;
 import com.infinitynova.event.AbilityCooldownTracker;
+import com.infinitynova.event.ReceptacleEventHandler;
 import com.infinitynova.event.ScepterEventHandler;
 import com.infinitynova.event.StoneEventHandler;
 import com.infinitynova.item.GauntletItem;
 import com.infinitynova.item.InfinityStoneType;
+import com.infinitynova.item.ReceptacleType;
 import com.infinitynova.registry.ModCriteriaTriggers;
 import com.infinitynova.registry.ModSounds;
 import io.netty.buffer.ByteBuf;
@@ -47,8 +49,13 @@ public record UseActivePacket(int stoneId, int abilityIndex) implements CustomPa
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
 
-            if (packet.stoneId() == ScepterEventHandler.SCEPTER_CHANNEL_ID) {
-                ScepterEventHandler.handlePacket(player, packet.abilityIndex());
+            ReceptacleType receptacle = ReceptacleType.byChannelId(packet.stoneId());
+            if (receptacle != null) {
+                if (receptacle == ReceptacleType.LOKI_SCEPTER) {
+                    ScepterEventHandler.handlePacket(player, packet.abilityIndex());
+                } else {
+                    ReceptacleEventHandler.handlePacket(player, receptacle, packet.abilityIndex());
+                }
                 return;
             }
 

@@ -15,7 +15,7 @@ public class ModCreativeTabs {
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> INFINITY_NOVA_TAB =
             CREATIVE_MODE_TABS.register("infinity_nova_tab", () -> CreativeModeTab.builder()
-                    .title(Component.literal("Infinity Nova"))
+                    .title(Component.translatable("itemGroup.infinitynova"))
                     .withTabsBefore(CreativeModeTabs.COMBAT)
                     .icon(() -> ModItems.GAUNTLET.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
@@ -28,6 +28,9 @@ public class ModCreativeTabs {
                         output.accept(ModItems.TIME_STONE.get());
                         output.accept(ModItems.TESSERACT.get());
                         output.accept(ModItems.LOKI_SCEPTER.get());
+                        output.accept(ModItems.EYE_OF_AGAMOTTO.get());
+                        output.accept(ModItems.POWER_ORB.get());
+                        output.accept(ModItems.AETHER.get());
                     })
                     .build());
 }

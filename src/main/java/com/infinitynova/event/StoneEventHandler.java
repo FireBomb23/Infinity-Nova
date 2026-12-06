@@ -2,19 +2,26 @@ package com.infinitynova.event;
 
 import com.infinitynova.InfinityNova;
 import com.infinitynova.config.CommonConfig;
+import com.infinitynova.item.GauntletItem;
 import com.infinitynova.item.InfinityStoneType;
+import com.infinitynova.menu.GauntletMenu;
+import com.infinitynova.network.SnapPacket;
 import com.infinitynova.network.StoneVfxPacket;
 import com.infinitynova.registry.ModItems;
 import com.infinitynova.registry.ModParticles;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -33,16 +40,19 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BonemealableBlock;
@@ -61,14 +71,17 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.entity.PartEntity;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import software.bernie.geckolib.animatable.GeoItem;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -110,8 +123,10 @@ public class StoneEventHandler {
     private record FrozenProjState(Vec3 velocity, int ticksLeft) {}
     private record SingularityState(UUID casterId, ServerLevel level, Vec3 center, int ticksLeft) {}
     private record TimeBoostState(ServerLevel level, BlockPos center, int ticksLeft) {}
-    private record RewindSnapshot(Vec3 pos, float yRot, float xRot, float health, int foodLevel) {}
+    private record RewindSnapshot(ResourceKey<Level> dimension, Vec3 pos, float yRot, float xRot,
+                                  float health, int foodLevel) {}
     private record TelekinesisState(LivingEntity target, int ticksLeft) {}
+    private record PendingSnap(int gauntletSlot, int ticksLeft) {}
 
     private static final List<PowerPulseState> POWER_PULSES = new ArrayList<>();
     private static final Map<Player, DrainState> ACTIVE_DRAINS = new HashMap<>();
@@ -123,6 +138,7 @@ public class StoneEventHandler {
     private static final Map<UUID, Long> SOUL_PACT_COOLDOWN_UNTIL = new HashMap<>();
     private static final Map<UUID, Deque<RewindSnapshot>> REWIND_HISTORY = new HashMap<>();
     private static final Map<UUID, TelekinesisState> ACTIVE_TELEKINESIS = new HashMap<>();
+    private static final Map<UUID, PendingSnap> PENDING_SNAPS = new HashMap<>();
 
     private static ParticleOptions mindParticles()    { return ModParticles.MIND_MOTE.get(); }
     private static ParticleOptions powerParticles()   { return ModParticles.POWER_SPARK.get(); }
@@ -135,12 +151,33 @@ public class StoneEventHandler {
         return ACTIVE_TELEKINESIS.containsKey(player.getUUID());
     }
 
+    public static void requestSnap(ServerPlayer serverPlayer) {
+        UUID id = serverPlayer.getUUID();
+        if (PENDING_SNAPS.containsKey(id)) return;
+
+        int slot = GauntletMenu.findGauntletSlot(serverPlayer);
+        if (slot < 0) return;
+        ItemStack gauntlet = serverPlayer.getInventory().getItem(slot);
+        if (!gauntlet.is(ModItems.GAUNTLET.get())) return;
+        if (!SnapPacket.hasAllSixStones(gauntlet.get(DataComponents.CONTAINER))) return;
+
+        if (gauntlet.getItem() instanceof GauntletItem gauntletItem) {
+            long animId = GeoItem.getOrAssignId(gauntlet, serverPlayer.serverLevel());
+            serverPlayer.containerMenu.broadcastChanges();
+            serverPlayer.inventoryMenu.broadcastChanges();
+            gauntletItem.triggerAnim(serverPlayer, animId, "gauntlet_controller", "snap");
+        }
+
+        PENDING_SNAPS.put(id, new PendingSnap(slot, 10));
+    }
+
     // ══════════════════════════════════════════════════════════════════════════
     // SERVER TICK — active channels, freezes, singularities, time boosts, telekinesis
     // ══════════════════════════════════════════════════════════════════════════
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        tickPendingSnaps(event.getServer());
         tickPowerPulses();
         tickFrozenEntities();
         tickFrozenProjectiles();
@@ -151,13 +188,71 @@ public class StoneEventHandler {
     }
 
     @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        for (LivingEntity entity : FROZEN_ENTITIES.keySet()) {
+            if (entity instanceof Mob m) m.setNoAi(false);
+            entity.setNoGravity(false);
+        }
+        for (Map.Entry<Projectile, FrozenProjState> entry : FROZEN_PROJECTILES.entrySet()) {
+            Projectile proj = entry.getKey();
+            proj.setNoGravity(false);
+            proj.setDeltaMovement(entry.getValue().velocity());
+        }
+        POWER_PULSES.clear();
+        ACTIVE_DRAINS.clear();
+        FROZEN_ENTITIES.clear();
+        FROZEN_PROJECTILES.clear();
+        SINGULARITIES.clear();
+        TIME_BOOSTS.clear();
+        POWER_OVERDRIVE_UNTIL.clear();
+        SOUL_PACT_COOLDOWN_UNTIL.clear();
+        REWIND_HISTORY.clear();
+        ACTIVE_TELEKINESIS.clear();
+        PENDING_SNAPS.clear();
+        AbilityCooldownTracker.clearAll();
+    }
+
+    @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        UUID id = event.getEntity().getUUID();
+        Player player = event.getEntity();
+        UUID id = player.getUUID();
         AbilityCooldownTracker.clearPlayer(id);
         POWER_OVERDRIVE_UNTIL.remove(id);
         SOUL_PACT_COOLDOWN_UNTIL.remove(id);
         REWIND_HISTORY.remove(id);
         ACTIVE_TELEKINESIS.remove(id);
+        ACTIVE_DRAINS.remove(player);
+        PENDING_SNAPS.remove(id);
+        POWER_PULSES.removeIf(p -> p.player().getUUID().equals(id));
+        if (FROZEN_ENTITIES.remove(player) != null) {
+            player.setNoGravity(false);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        REWIND_HISTORY.remove(event.getEntity().getUUID());
+    }
+
+    private static void tickPendingSnaps(MinecraftServer server) {
+        if (PENDING_SNAPS.isEmpty()) return;
+        Iterator<Map.Entry<UUID, PendingSnap>> it = PENDING_SNAPS.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, PendingSnap> entry = it.next();
+            UUID playerId = entry.getKey();
+            PendingSnap pending = entry.getValue();
+            ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+            if (player == null || !player.isAlive()) {
+                it.remove();
+                continue;
+            }
+            if (pending.ticksLeft() <= 1) {
+                it.remove();
+                SnapPacket.executeSnap(player, pending.gauntletSlot());
+            } else {
+                entry.setValue(new PendingSnap(pending.gauntletSlot(), pending.ticksLeft() - 1));
+            }
+        }
     }
 
     private static void tickPowerPulses() {
@@ -390,14 +485,15 @@ public class StoneEventHandler {
             BlockPos c = boost.center();
 
             for (BlockPos pos : BlockPos.betweenClosed(c.offset(-8, -3, -8), c.offset(8, 3, 8))) {
-                BlockEntity be = level.getBlockEntity(pos);
+                BlockPos immutablePos = pos.immutable();
+                BlockEntity be = level.getBlockEntity(immutablePos);
                 if (be == null) continue;
-                BlockState state = level.getBlockState(pos);
+                BlockState state = level.getBlockState(immutablePos);
                 BlockEntityTicker<BlockEntity> ticker =
                         (BlockEntityTicker<BlockEntity>) state.getTicker(level, (BlockEntityType<BlockEntity>) be.getType());
                 if (ticker != null) {
                     for (int extra = 0; extra < 4; extra++) {
-                        ticker.tick(level, pos, state, be);
+                        ticker.tick(level, immutablePos, state, be);
                     }
                 }
             }
@@ -410,7 +506,7 @@ public class StoneEventHandler {
         TIME_BOOSTS.addAll(next);
     }
 
-    private static void tickTelekinesis(net.minecraft.server.MinecraftServer server) {
+    private static void tickTelekinesis(MinecraftServer server) {
         if (ACTIVE_TELEKINESIS.isEmpty()) return;
         Iterator<Map.Entry<UUID, TelekinesisState>> it = ACTIVE_TELEKINESIS.entrySet().iterator();
         while (it.hasNext()) {
@@ -421,8 +517,12 @@ public class StoneEventHandler {
             LivingEntity target = state.target();
 
             if (player == null || !player.isAlive() || target.isRemoved() || !target.isAlive()
-                    || player.level() != target.level()) {
+                    || player.level() != target.level() || findHeldGauntlet(player).isEmpty()) {
                 it.remove();
+                if (player != null) {
+                    AbilityCooldownTracker.startCooldown(player, InfinityStoneType.MIND, 2,
+                            InfinityStoneType.MIND.ability(2).cooldownTicks(), false);
+                }
                 continue;
             }
 
@@ -522,7 +622,12 @@ public class StoneEventHandler {
 
     private static void recordRewindSnapshot(Player player) {
         Deque<RewindSnapshot> queue = REWIND_HISTORY.computeIfAbsent(player.getUUID(), k -> new ArrayDeque<>());
+        ResourceKey<Level> dim = player.level().dimension();
+        if (!queue.isEmpty() && !queue.peekLast().dimension().equals(dim)) {
+            queue.clear();
+        }
         queue.addLast(new RewindSnapshot(
+                dim,
                 player.position(),
                 player.getYRot(),
                 player.getXRot(),
@@ -540,9 +645,10 @@ public class StoneEventHandler {
     // ══════════════════════════════════════════════════════════════════════════
 
     private static void passiveMind(Player player, ServerLevel level, long time) {
+        if (time % 10 != 0) return;
         for (LivingEntity mob : getNearbyTargets(player, 60, false)) {
             mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false));
-            if (mob instanceof EnderDragon dragon && time % 5 == 0) {
+            if (mob instanceof EnderDragon dragon) {
                 spawnOrbit(level, dragon, mindParticles(), 4, 3.5);
             }
         }
@@ -550,8 +656,10 @@ public class StoneEventHandler {
     }
 
     private static void passivePower(Player player, ServerLevel level, long time) {
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 40, 3, false, false));     // Strength IV
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 1, false, false)); // Resistance II
+        if (time % 10 == 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 40, 3, false, false));     // Strength IV
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 1, false, false)); // Resistance II
+        }
         if (time % 20 == 0) spawnOrbit(level, player, powerParticles(), 5, 1.2);
     }
 
@@ -564,12 +672,16 @@ public class StoneEventHandler {
     }
 
     private static void passiveSpace(Player player, ServerLevel level, long time) {
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 2, false, false)); // Speed III
+        if (time % 10 == 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 2, false, false)); // Speed III
+        }
         if (time % 8 == 0) spawnOrbit(level, player, spaceParticles(), 3, 0.8);
     }
 
     private static void passiveTime(Player player, ServerLevel level, long time) {
-        player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 40, 4, false, false)); // Haste V
+        if (time % 10 == 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 40, 4, false, false)); // Haste V
+        }
         AABB bubble = player.getBoundingBox().inflate(4.5);
         for (Projectile proj : level.getEntitiesOfClass(Projectile.class, bubble, p -> p.isAlive() && p.getOwner() != player)) {
             if (FROZEN_PROJECTILES.containsKey(proj)) continue;
@@ -717,13 +829,17 @@ public class StoneEventHandler {
                 Vec3 look = player.getLookAngle().normalize();
                 Vec3 safeSpot = null;
                 boolean sawSolid = false;
+                boolean hitBedrock = false;
 
                 for (double d = 1.0; d <= 6.5; d += 0.5) {
                     Vec3 p = eye.add(look.scale(d));
                     BlockPos feet = BlockPos.containing(p.x, p.y - 1.0, p.z);
                     BlockState feetState = level.getBlockState(feet);
                     BlockState headState = level.getBlockState(feet.above());
-                    if (feetState.is(Blocks.BEDROCK) || headState.is(Blocks.BEDROCK)) break;
+                    if (feetState.is(Blocks.BEDROCK) || headState.is(Blocks.BEDROCK)) {
+                        hitBedrock = true;
+                        break;
+                    }
 
                     boolean blocked = feetState.blocksMotion() || headState.blocksMotion();
                     if (blocked) {
@@ -733,10 +849,18 @@ public class StoneEventHandler {
                         break;
                     }
                 }
-                if (safeSpot == null && !sawSolid) {
+                if (safeSpot == null && !sawSolid && !hitBedrock) {
                     safeSpot = origin.add(look.scale(5.5));
                 }
                 if (safeSpot == null) return CastOutcome.FAILED;
+
+                BlockPos checkFeet = BlockPos.containing(safeSpot);
+                BlockState fState = level.getBlockState(checkFeet);
+                BlockState hState = level.getBlockState(checkFeet.above());
+                if (fState.is(Blocks.BEDROCK) || hState.is(Blocks.BEDROCK)
+                        || fState.blocksMotion() || hState.blocksMotion()) {
+                    return CastOutcome.FAILED;
+                }
 
                 level.playSound(null, origin.x, origin.y, origin.z,
                         SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.1f, 1.2f);
@@ -764,6 +888,7 @@ public class StoneEventHandler {
                 for (LivingEntity mob : getNearbyTargets(player, 25, false)) {
                     var pd = mob.getPersistentData();
                     if (pd.getBoolean("CosmeticSheep") || pd.contains("RealityDrops")) continue;
+                    if (mob instanceof TamableAnimal pet && pet.isTame()) continue;
 
                     Vec3 pos = mob.position();
                     level.playSound(null, pos.x, pos.y, pos.z,
@@ -784,6 +909,7 @@ public class StoneEventHandler {
                     mob.discard();
                     Sheep sheep = new Sheep(EntityType.SHEEP, level);
                     sheep.moveTo(pos.x, pos.y, pos.z, mob.getYRot(), mob.getXRot());
+                    sheep.setColor(DyeColor.values()[RANDOM.nextInt(DyeColor.values().length)]);
                     ListTag dropTag = new ListTag();
                     for (ItemStack drop : drops) {
                         if (!drop.isEmpty()) dropTag.add(drop.save(level.registryAccess()));
@@ -810,10 +936,10 @@ public class StoneEventHandler {
                 int changed = 0;
                 for (BlockPos pos : BlockPos.betweenClosed(hitPos.offset(-1, -1, -1), hitPos.offset(1, 1, 1))) {
                     BlockState state = level.getBlockState(pos);
-                    if (state.is(Blocks.LAVA)) {
+                    if (state.is(Blocks.LAVA) && state.getFluidState().isSource()) {
                         level.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState());
                         changed++;
-                    } else if (state.is(Blocks.WATER)) {
+                    } else if (state.is(Blocks.WATER) && state.getFluidState().isSource()) {
                         level.setBlockAndUpdate(pos, Blocks.PACKED_ICE.defaultBlockState());
                         changed++;
                     } else if (state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE)) {
@@ -990,7 +1116,7 @@ public class StoneEventHandler {
                 Vec3 origin = player.position();
                 Deque<RewindSnapshot> queue = REWIND_HISTORY.get(player.getUUID());
                 RewindSnapshot snap = (queue != null && !queue.isEmpty()) ? queue.peekFirst() : null;
-                if (snap == null) {
+                if (snap == null || !snap.dimension().equals(level.dimension())) {
                     player.heal(6.0f);
                     spawnBurst(level, player, timeParticles(), 18, 1.0);
                     return CastOutcome.FIRED;
@@ -1001,9 +1127,7 @@ public class StoneEventHandler {
                 level.playSound(null, snap.pos().x, snap.pos().y, snap.pos().z,
                         SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.3f, 0.6f);
 
-                player.teleportTo(snap.pos().x, snap.pos().y, snap.pos().z);
-                player.setYRot(snap.yRot());
-                player.setXRot(snap.xRot());
+                player.teleportTo(level, snap.pos().x, snap.pos().y, snap.pos().z, snap.yRot(), snap.xRot());
                 player.setHealth(Math.max(1.0f, Math.min(player.getMaxHealth(), snap.health())));
                 player.getFoodData().setFoodLevel(snap.foodLevel());
                 player.resetFallDistance();
@@ -1025,18 +1149,23 @@ public class StoneEventHandler {
 
                 BlockPos center = player.blockPosition();
                 for (BlockPos pos : BlockPos.betweenClosed(center.offset(-8, -3, -8), center.offset(8, 3, 8))) {
-                    BlockState state = level.getBlockState(pos);
+                    BlockPos immutablePos = pos.immutable();
+                    BlockState state = level.getBlockState(immutablePos);
                     if (state.getBlock() instanceof BonemealableBlock growable) {
                         for (int pass = 0; pass < 3; pass++) {
-                            BlockState current = level.getBlockState(pos);
+                            BlockState current = level.getBlockState(immutablePos);
                             if (current.getBlock() instanceof BonemealableBlock b
-                                    && b.isValidBonemealTarget(level, pos, current)) {
-                                b.performBonemeal(level, level.random, pos, current);
+                                    && b.isValidBonemealTarget(level, immutablePos, current)) {
+                                b.performBonemeal(level, level.random, immutablePos, current);
                             } else {
                                 break;
                             }
                         }
                     }
+                }
+                TIME_BOOSTS.removeIf(tb -> tb.level() == level && tb.center().distSqr(center) <= 144.0);
+                while (TIME_BOOSTS.size() >= 6) {
+                    TIME_BOOSTS.remove(0);
                 }
                 TIME_BOOSTS.add(new TimeBoostState(level, center, 120));
                 if (player.isShiftKeyDown()) {
@@ -1123,7 +1252,8 @@ public class StoneEventHandler {
                 DamageSource dmg = level.damageSources().indirectMagic(player, player);
                 AABB beamArea = player.getBoundingBox().expandTowards(end.subtract(start)).inflate(1.5);
                 List<LivingEntity> beamTargets = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class, beamArea,
-                        ent -> ent != player && ent.isAlive() && (!(ent instanceof Player p) || canAffectPlayer(player, p))));
+                        ent -> ent != player && ent.isAlive() && !(ent instanceof ArmorStand)
+                                && (!(ent instanceof Player p) || canAffectPlayer(player, p))));
                 addPartParents(level, beamArea, player, true, true, beamTargets);
                 for (LivingEntity e : beamTargets) {
                     boolean hit = e.getBoundingBox().inflate(0.9).clip(start, end).isPresent();
@@ -1206,13 +1336,16 @@ public class StoneEventHandler {
 
         // Space Stone Passive: fall damage immunity
         if (event.getSource().is(DamageTypes.FALL)
+                && CommonConfig.INSTANCE.isPassiveEnabled(InfinityStoneType.SPACE)
                 && hasActivePassive(gauntlet, ModItems.SPACE_STONE.get())) {
             event.setCanceled(true);
             return;
         }
 
-        // Reality Stone Passive: 70% Aether dodge
-        if (hasActivePassive(gauntlet, ModItems.REALITY_STONE.get()) && RANDOM.nextFloat() < 0.70f) {
+        // Reality Stone Passive: 70% Aether dodge (never bypasses /kill or void)
+        if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && CommonConfig.INSTANCE.isPassiveEnabled(InfinityStoneType.REALITY)
+                && hasActivePassive(gauntlet, ModItems.REALITY_STONE.get()) && RANDOM.nextFloat() < 0.70f) {
             event.setCanceled(true);
             if (player.level() instanceof ServerLevel sl) {
                 spawnBurst(sl, player, realityParticles(), 15, 1.0);
@@ -1246,14 +1379,24 @@ public class StoneEventHandler {
                         victim.getX(), victim.getY(), victim.getZ(), 0, 0, 0, 2.5f);
             }
         }
+    }
 
-        // Soul Stone Passive: 50% omnivamp
-        if (!(victim instanceof Player) && hasActivePassive(gauntlet, ModItems.SOUL_STONE.get())) {
-            float heal = event.getAmount() * 0.50f;
-            attacker.heal(heal);
-            if (attacker.level() instanceof ServerLevel sl) {
-                spawnOrbit(sl, attacker, soulParticles(), 4, 0.6);
-            }
+    /** Soul Stone Passive: 50% omnivamp based on post-mitigation damage actually dealt. */
+    @SubscribeEvent
+    public static void onLivingDamagePost(LivingDamageEvent.Post event) {
+        if (!CommonConfig.INSTANCE.isPassiveEnabled(InfinityStoneType.SOUL)) return;
+        if (!(event.getSource().getEntity() instanceof Player attacker)) return;
+        LivingEntity victim = event.getEntity();
+        if (victim == attacker || victim instanceof Player) return;
+        float dealt = event.getNewDamage();
+        if (dealt <= 0.0f) return;
+
+        ItemStack gauntlet = findHeldGauntlet(attacker);
+        if (gauntlet.isEmpty() || !hasActivePassive(gauntlet, ModItems.SOUL_STONE.get())) return;
+
+        attacker.heal(dealt * 0.50f);
+        if (attacker.level() instanceof ServerLevel sl) {
+            spawnOrbit(sl, attacker, soulParticles(), 4, 0.6);
         }
     }
 
@@ -1261,6 +1404,8 @@ public class StoneEventHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (!CommonConfig.INSTANCE.isPassiveEnabled(InfinityStoneType.SOUL)) return;
         ItemStack gauntlet = findHeldGauntlet(player);
         if (gauntlet.isEmpty() || !hasActivePassive(gauntlet, ModItems.SOUL_STONE.get())) return;
 
@@ -1284,6 +1429,7 @@ public class StoneEventHandler {
     /** Mind Stone Passive: 2x XP dropped when killer holds Gauntlet with Mind passive ON. */
     @SubscribeEvent
     public static void onExperienceDrop(LivingExperienceDropEvent event) {
+        if (!CommonConfig.INSTANCE.isPassiveEnabled(InfinityStoneType.MIND)) return;
         Player attacker = event.getAttackingPlayer();
         if (attacker == null) return;
         ItemStack gauntlet = findHeldGauntlet(attacker);
@@ -1343,7 +1489,7 @@ public class StoneEventHandler {
         return false;
     }
 
-    private static boolean canAffectPlayer(Player caster, Player target) {
+    public static boolean canAffectPlayer(Player caster, Player target) {
         if (caster == null || target == caster) return false;
         if (caster.level() instanceof ServerLevel sl && !sl.getServer().isPvpAllowed()) return false;
         return !target.isAlliedTo(caster);
@@ -1369,7 +1515,7 @@ public class StoneEventHandler {
         clearHarmfulEffects(entity);
     }
 
-    private static void clearHarmfulEffects(LivingEntity entity) {
+    public static void clearHarmfulEffects(LivingEntity entity) {
         List<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>> toRemove = new ArrayList<>();
         for (MobEffectInstance inst : entity.getActiveEffects()) {
             if (inst.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) {
@@ -1418,11 +1564,11 @@ public class StoneEventHandler {
         return getNearbyTargetsAt(player, player.level(), player.position(), radius, includeEnemyPlayers);
     }
 
-    private static List<LivingEntity> getNearbyTargetsAt(Player caster, net.minecraft.world.level.Level level,
+    public static List<LivingEntity> getNearbyTargetsAt(Player caster, net.minecraft.world.level.Level level,
                                                          Vec3 center, double radius, boolean includeEnemyPlayers) {
         AABB box = new AABB(center, center).inflate(radius);
         List<LivingEntity> targets = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class, box, e -> {
-            if (!e.isAlive() || e == caster) return false;
+            if (!e.isAlive() || e == caster || e instanceof ArmorStand) return false;
             if (e instanceof Player p) return includeEnemyPlayers && canAffectPlayer(caster, p);
             return true;
         }));
@@ -1449,14 +1595,18 @@ public class StoneEventHandler {
         }
     }
 
-    private static LivingEntity getLookedAtTarget(Player player, double maxDist, boolean includeEnemyPlayers) {
+    public static LivingEntity getLookedAtTarget(Player player, double maxDist, boolean includeEnemyPlayers) {
         Vec3 start = player.getEyePosition();
-        Vec3 end = start.add(player.getLookAngle().scale(maxDist));
-        AABB searchArea = player.getBoundingBox().expandTowards(player.getLookAngle().scale(maxDist)).inflate(1.2);
+        Vec3 look = player.getLookAngle();
+        Vec3 rawEnd = start.add(look.scale(maxDist));
+        BlockHitResult blockHit = player.level().clip(
+                new ClipContext(start, rawEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        Vec3 end = blockHit.getType() == HitResult.Type.MISS ? rawEnd : blockHit.getLocation();
+        AABB searchArea = new AABB(start, end).inflate(1.2);
 
         List<LivingEntity> candidates = player.level().getEntitiesOfClass(
                 LivingEntity.class, searchArea, e -> {
-                    if (e == player || !e.isAlive()) return false;
+                    if (e == player || !e.isAlive() || e instanceof ArmorStand) return false;
                     if (e instanceof Player p) return includeEnemyPlayers && canAffectPlayer(player, p);
                     return true;
                 });
@@ -1475,17 +1625,19 @@ public class StoneEventHandler {
             }
         }
 
-        for (Entity e : player.level().getEntitiesOfClass(Entity.class, searchArea,
-                en -> en.isAlive() && !(en instanceof LivingEntity))) {
-            if (e instanceof PartEntity<?> part
-                    && part.getParent() instanceof LivingEntity parentLiving
-                    && parentLiving.isAlive() && !(parentLiving instanceof Player)) {
-                Optional<Vec3> hit = e.getBoundingBox().inflate(0.35).clip(start, end);
-                if (hit.isPresent()) {
-                    double dist = start.distanceTo(hit.get());
-                    if (dist < closestDist) {
-                        closestDist = dist;
-                        closest = parentLiving;
+        if (player.level() instanceof ServerLevel sl) {
+            for (PartEntity<?> part : sl.getPartEntities()) {
+                if (part.getParent() instanceof LivingEntity parentLiving
+                        && parentLiving.isAlive() && parentLiving != player
+                        && (!(parentLiving instanceof Player p) || (includeEnemyPlayers && canAffectPlayer(player, p)))
+                        && searchArea.intersects(part.getBoundingBox())) {
+                    Optional<Vec3> hit = part.getBoundingBox().inflate(0.35).clip(start, end);
+                    if (hit.isPresent()) {
+                        double dist = start.distanceTo(hit.get());
+                        if (dist < closestDist) {
+                            closestDist = dist;
+                            closest = parentLiving;
+                        }
                     }
                 }
             }
@@ -1493,13 +1645,35 @@ public class StoneEventHandler {
         return closest;
     }
 
-    private static Vec3 getPlayerLookTarget(Player player, double maxDist) {
+    public static Vec3 getPlayerLookTarget(Player player, double maxDist) {
         Vec3 start = player.getEyePosition();
-        Vec3 end = start.add(player.getLookAngle().scale(maxDist));
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 end = start.add(look.scale(maxDist));
         BlockHitResult hit = player.level().clip(
                 new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (hit.getType() == HitResult.Type.MISS) return end;
-        return hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()));
+
+        Vec3 landing = hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()));
+        if (hit.getDirection() == Direction.DOWN) {
+            landing = landing.subtract(0.0, 1.0, 0.0);
+        }
+        BlockPos feet = BlockPos.containing(landing);
+        if (!player.level().getBlockState(feet).blocksMotion()
+                && !player.level().getBlockState(feet.above()).blocksMotion()) {
+            return landing;
+        }
+        for (double back = 0.6; back <= 1.8; back += 0.6) {
+            Vec3 candidate = hit.getLocation().subtract(look.scale(back));
+            if (hit.getDirection() == Direction.DOWN) {
+                candidate = candidate.subtract(0.0, 1.0, 0.0);
+            }
+            BlockPos cf = BlockPos.containing(candidate);
+            if (!player.level().getBlockState(cf).blocksMotion()
+                    && !player.level().getBlockState(cf.above()).blocksMotion()) {
+                return candidate;
+            }
+        }
+        return landing;
     }
 
     private static List<ItemStack> generateMobDrops(LivingEntity mob, ServerPlayer killer, ServerLevel level) {
@@ -1509,6 +1683,7 @@ public class StoneEventHandler {
                     .withParameter(LootContextParams.THIS_ENTITY, mob)
                     .withParameter(LootContextParams.ORIGIN, mob.position())
                     .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().playerAttack(killer))
+                    .withParameter(LootContextParams.ATTACKING_ENTITY, killer)
                     .withParameter(LootContextParams.LAST_DAMAGE_PLAYER, killer)
                     .create(LootContextParamSets.ENTITY);
             return table.getRandomItems(params);
@@ -1517,11 +1692,20 @@ public class StoneEventHandler {
         }
     }
 
-    private static void sendVfx(ServerLevel level, int vfxType,
-                                double x1, double y1, double z1,
-                                double x2, double y2, double z2,
-                                float intensity) {
-        PacketDistributor.sendToAllPlayers(new StoneVfxPacket(vfxType, x1, y1, z1, x2, y2, z2, intensity));
+    public static void sendVfx(ServerLevel level, int vfxType,
+                               double x1, double y1, double z1,
+                               double x2, double y2, double z2,
+                               float intensity) {
+        StoneVfxPacket pkt = new StoneVfxPacket(vfxType, x1, y1, z1, x2, y2, z2, intensity);
+        double maxDistSqr = 96.0 * 96.0;
+        boolean hasSecond = (x2 != 0.0 || y2 != 0.0 || z2 != 0.0);
+        for (ServerPlayer sp : level.players()) {
+            boolean near1 = sp.distanceToSqr(x1, y1, z1) <= maxDistSqr;
+            boolean near2 = hasSecond && sp.distanceToSqr(x2, y2, z2) <= maxDistSqr;
+            if (near1 || near2) {
+                PacketDistributor.sendToPlayer(sp, pkt);
+            }
+        }
     }
 
     private static void spawnOrbit(ServerLevel level, LivingEntity entity,

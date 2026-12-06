@@ -1,34 +1,43 @@
 package com.infinitynova.client;
 
 import com.infinitynova.InfinityNova;
-import com.infinitynova.event.ScepterEventHandler;
+import com.infinitynova.compat.curios.CuriosCompat;
 import com.infinitynova.item.InfinityStoneType;
-import com.infinitynova.item.LokiScepterItem;
+import com.infinitynova.item.ReceptacleType;
+import com.infinitynova.menu.GauntletMenu;
 import com.infinitynova.network.OpenGauntletPacket;
 import com.infinitynova.network.SnapPacket;
 import com.infinitynova.network.UseActivePacket;
+import com.infinitynova.registry.ModItems;
+import com.infinitynova.registry.ModParticles;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+import software.bernie.geckolib.animatable.GeoItem;
 
 import java.util.Set;
 
 /**
- * Handles all client-side Gauntlet inputs:
+ * Handles all client-side Gauntlet and Cosmic Receptacle inputs:
  * X -> Gauntlet inventory/passives GUI
- * G -> Snap (requires all 6 stones)
- * R -> Hwei Stone Radial Wheel
- * LMB / RMB / F -> Cast abilities 0 / 1 / 2 when a Stone is armed
- * Q -> Safely disarm instead of dropping the Gauntlet
+ * G -> Snap (requires all 6 stones) or held Receptacle special [3]
+ * R -> Hwei Stone Radial Wheel (Gauntlet) or Arm/Disarm held Receptacle HUD
+ * LMB / RMB / F -> Cast abilities 0 / 1 / 2 when a Stone or Receptacle is armed
+ * Q -> Safely disarm instead of dropping the Gauntlet / Receptacle
  */
 @EventBusSubscriber(modid = InfinityNova.MODID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public class ClientEventHandler {
@@ -38,12 +47,13 @@ public class ClientEventHandler {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
 
-        if (HweiClientState.isScepterArmed() && !HweiClientState.getHeldScepter(mc).isEmpty()) {
+        ReceptacleType armedRec = HweiClientState.getArmedReceptacle();
+        if (armedRec != null && HweiClientState.isHoldingReceptacle(mc, armedRec)) {
             while (mc.options.keyDrop.consumeClick()) {
-                HweiClientState.disarmScepter();
+                HweiClientState.disarmReceptacle();
             }
             while (mc.options.keySwapOffhand.consumeClick()) {
-                sendScepterCast(ScepterEventHandler.ABILITY_SLAM);
+                sendReceptacleCast(armedRec, 2);
             }
             return;
         }
@@ -69,41 +79,65 @@ public class ClientEventHandler {
 
         if (mc.player == null || mc.screen != null) return;
 
-        // X — open gauntlet menu
+        // Ambient green Time Rune particles when Eye of Agamotto is actively worn in Curios necklace slot
+        if (mc.level != null && mc.player.tickCount % 6 == 0 && CuriosCompat.hasEquippedEye(mc.player)) {
+            double angle = mc.player.tickCount * 0.25D;
+            double px = mc.player.getX() + Math.cos(angle) * 0.42D;
+            double py = mc.player.getY() + 1.12D + mc.level.random.nextDouble() * 0.25D;
+            double pz = mc.player.getZ() + Math.sin(angle) * 0.42D;
+            mc.level.addParticle(ModParticles.TIME_RUNE.get(), px, py, pz, 0.0D, 0.015D, 0.0D);
+        }
+
+        // X — open gauntlet menu (from anywhere in inventory)
         while (ModKeyBindings.OPEN_GAUNTLET.consumeClick()) {
-            if (!HweiClientState.getHeldGauntlet(mc).isEmpty()) {
+            if (!GauntletMenu.findGauntlet(mc.player).isEmpty()) {
                 PacketDistributor.sendToServer(new OpenGauntletPacket());
             }
         }
 
-        // G — snap fingers (Gauntlet) or Loki's Illusion (Scepter)
+        // G — snap fingers (held Gauntlet -> active Receptacle special -> inventory Gauntlet)
         while (ModKeyBindings.SNAP_GAUNTLET.consumeClick()) {
-            ItemStack gauntlet = HweiClientState.getHeldGauntlet(mc);
-            if (!gauntlet.isEmpty() && HweiClientState.getEquippedStones(gauntlet).size() == 6) {
-                if (gauntlet.getItem() instanceof com.infinitynova.item.GauntletItem gauntletItem && mc.player != null) {
-                    long animId = software.bernie.geckolib.animatable.GeoItem.getId(gauntlet);
-                    gauntletItem.triggerAnim(mc.player, animId, "gauntlet_controller", "snap");
-                }
+            ItemStack heldGauntlet = HweiClientState.getHeldGauntlet(mc);
+            ReceptacleType heldRec = HweiClientState.getHeldReceptacle(mc);
+            if (!heldGauntlet.isEmpty() && HweiClientState.getEquippedStones(heldGauntlet).size() == 6) {
                 PacketDistributor.sendToServer(new SnapPacket());
-            } else if (!HweiClientState.getHeldScepter(mc).isEmpty()) {
-                sendScepterCast(ScepterEventHandler.ABILITY_ILLUSION);
+            } else if (heldRec != null) {
+                sendReceptacleCast(heldRec, 3);
+            } else if (isHoldingUnwornEye(mc)) {
+                mc.player.displayClientMessage(
+                        Component.translatable("message.infinitynova.eye_requires_necklace")
+                                .withStyle(ChatFormatting.YELLOW), true);
+            } else {
+                ItemStack invGauntlet = GauntletMenu.findGauntlet(mc.player);
+                if (!invGauntlet.isEmpty() && HweiClientState.getEquippedStones(invGauntlet).size() == 6) {
+                    PacketDistributor.sendToServer(new SnapPacket());
+                }
             }
         }
 
-        // R — open Hwei radial wheel (Gauntlet) or arm/disarm Scepter ability bar
+        // R — open Hwei radial wheel (Gauntlet) or arm/disarm active Receptacle ability bar
         while (ModKeyBindings.STONE_WHEEL.consumeClick()) {
             ItemStack gauntlet = HweiClientState.getHeldGauntlet(mc);
             if (!gauntlet.isEmpty()) {
                 Set<InfinityStoneType> equipped = HweiClientState.getEquippedStones(gauntlet);
                 mc.setScreen(new StoneWheelScreen(equipped));
             } else {
-                ItemStack scepter = HweiClientState.getHeldScepter(mc);
-                if (!scepter.isEmpty()) {
-                    boolean nowArmed = HweiClientState.toggleScepterArmed();
-                    if (nowArmed && scepter.getItem() instanceof LokiScepterItem scepterItem && mc.player != null) {
-                        long animId = software.bernie.geckolib.animatable.GeoItem.getId(scepter);
-                        scepterItem.triggerAnim(mc.player, animId, "scepter_controller", "equip");
+                ReceptacleType heldRec = HweiClientState.getHeldReceptacle(mc);
+                if (heldRec != null) {
+                    boolean nowArmed = HweiClientState.toggleReceptacleArmed(heldRec);
+                    if (nowArmed && mc.player != null) {
+                        ItemStack recStack = ReceptacleType.findHeldStack(mc.player, heldRec);
+                        if (recStack.getItem() instanceof GeoItem geoItem) {
+                            long animId = GeoItem.getId(recStack);
+                            if (animId != Long.MAX_VALUE) {
+                                geoItem.triggerAnim(mc.player, animId, heldRec.controllerName(), heldRec.equipAnimName());
+                            }
+                        }
                     }
+                } else if (isHoldingUnwornEye(mc)) {
+                    mc.player.displayClientMessage(
+                            Component.translatable("message.infinitynova.eye_requires_necklace")
+                                    .withStyle(ChatFormatting.YELLOW), true);
                 }
             }
         }
@@ -114,15 +148,16 @@ public class ClientEventHandler {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
 
-        if (HweiClientState.isScepterArmed() && !HweiClientState.getHeldScepter(mc).isEmpty()) {
+        ReceptacleType armedRec = HweiClientState.getArmedReceptacle();
+        if (armedRec != null && HweiClientState.isHoldingReceptacle(mc, armedRec)) {
             if (event.isAttack()) {
                 event.setCanceled(true);
                 event.setSwingHand(false);
-                sendScepterCast(ScepterEventHandler.ABILITY_BEAM);
+                sendReceptacleCast(armedRec, 0);
             } else if (event.isUseItem()) {
                 event.setCanceled(true);
                 event.setSwingHand(false);
-                sendScepterCast(ScepterEventHandler.ABILITY_MIND_CONTROL);
+                sendReceptacleCast(armedRec, 1);
             }
             return;
         }
@@ -141,6 +176,12 @@ public class ClientEventHandler {
         }
     }
 
+    @SubscribeEvent
+    public static void onClientLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        HweiClientState.reset();
+        GauntletVfxRenderer.clearAll();
+    }
+
     /**
      * Preserves WASD + jump + sneak movement while the non-pausing Radial Wheel is open.
      */
@@ -152,51 +193,41 @@ public class ClientEventHandler {
         long window = mc.getWindow().getWindow();
         Input input = event.getInput();
 
-        input.up    = isKeyDown(window, mc.options.keyUp.getKey().getValue());
-        input.down  = isKeyDown(window, mc.options.keyDown.getKey().getValue());
-        input.left  = isKeyDown(window, mc.options.keyLeft.getKey().getValue());
-        input.right = isKeyDown(window, mc.options.keyRight.getKey().getValue());
+        input.up    = isKeyMappingDown(window, mc.options.keyUp);
+        input.down  = isKeyMappingDown(window, mc.options.keyDown);
+        input.left  = isKeyMappingDown(window, mc.options.keyLeft);
+        input.right = isKeyMappingDown(window, mc.options.keyRight);
         input.forwardImpulse = (input.up ? 1.0f : 0.0f) - (input.down ? 1.0f : 0.0f);
         input.leftImpulse    = (input.left ? 1.0f : 0.0f) - (input.right ? 1.0f : 0.0f);
-        input.jumping        = isKeyDown(window, mc.options.keyJump.getKey().getValue());
-        input.shiftKeyDown   = isKeyDown(window, mc.options.keyShift.getKey().getValue());
+        input.jumping        = isKeyMappingDown(window, mc.options.keyJump);
+        input.shiftKeyDown   = isKeyMappingDown(window, mc.options.keyShift);
         if (input.shiftKeyDown) {
             input.forwardImpulse *= 0.3f;
             input.leftImpulse *= 0.3f;
         }
     }
 
-    private static boolean isKeyDown(long window, int keyCode) {
-        return keyCode >= 0 && InputConstants.isKeyDown(window, keyCode);
+    public static boolean isKeyMappingDown(long window, KeyMapping mapping) {
+        InputConstants.Key key = mapping.getKey();
+        if (key.getValue() < 0) return false;
+        if (key.getType() == InputConstants.Type.MOUSE) {
+            return GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
+        }
+        return InputConstants.isKeyDown(window, key.getValue());
+    }
+
+    private static boolean isHoldingUnwornEye(Minecraft mc) {
+        if (mc.player == null) return false;
+        boolean inHand = mc.player.getMainHandItem().is(ModItems.EYE_OF_AGAMOTTO.get())
+                || mc.player.getOffhandItem().is(ModItems.EYE_OF_AGAMOTTO.get());
+        return inHand && !CuriosCompat.hasEquippedEye(mc.player);
     }
 
     private static void sendCast(InfinityStoneType armed, int abilityIndex) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) {
-            ItemStack gauntlet = HweiClientState.getHeldGauntlet(mc);
-            if (gauntlet.getItem() instanceof com.infinitynova.item.GauntletItem gauntletItem) {
-                long animId = software.bernie.geckolib.animatable.GeoItem.getId(gauntlet);
-                gauntletItem.triggerAnim(mc.player, animId, "gauntlet_controller", armed.ability(abilityIndex).animationName());
-            }
-        }
         PacketDistributor.sendToServer(new UseActivePacket(armed.id(), abilityIndex));
     }
 
-    private static void sendScepterCast(int abilityIndex) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && HweiClientState.getScepterCooldownTicks(abilityIndex) <= 0) {
-            ItemStack scepter = HweiClientState.getHeldScepter(mc);
-            if (scepter.getItem() instanceof LokiScepterItem scepterItem) {
-                String anim = switch (abilityIndex) {
-                    case ScepterEventHandler.ABILITY_BEAM -> "cast";
-                    case ScepterEventHandler.ABILITY_MIND_CONTROL -> "mind_control";
-                    case ScepterEventHandler.ABILITY_SLAM -> "attack_slam";
-                    default -> "equip";
-                };
-                long animId = software.bernie.geckolib.animatable.GeoItem.getId(scepter);
-                scepterItem.triggerAnim(mc.player, animId, "scepter_controller", anim);
-            }
-        }
-        PacketDistributor.sendToServer(new UseActivePacket(ScepterEventHandler.SCEPTER_CHANNEL_ID, abilityIndex));
+    private static void sendReceptacleCast(ReceptacleType receptacle, int abilityIndex) {
+        PacketDistributor.sendToServer(new UseActivePacket(receptacle.channelId(), abilityIndex));
     }
 }

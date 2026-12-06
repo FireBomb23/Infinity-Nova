@@ -1,48 +1,76 @@
 package com.infinitynova.item;
 
 import com.infinitynova.client.TesseractRenderer;
+import com.infinitynova.registry.ModItems;
 import com.infinitynova.registry.ModParticles;
+import com.infinitynova.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
 import software.bernie.geckolib.animatable.client.GeoRenderProvider;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
- * 3D Animated MCU Cosmic Cube / Tesseract housing raw spatial energy and emitting ambient cosmic particles.
+ * 3D Animated MCU Cosmic Cube / Tesseract housing raw Space Stone energy,
+ * exposing 4 Hwei spatial abilities ([R] / [G]) and safe Shift + Hold RMB extraction.
  */
-public class TesseractItem extends ColoredItem implements GeoItem {
+public class TesseractItem extends AbstractReceptacleItem {
 
     private static final RawAnimation IDLE_ANIMATION = RawAnimation.begin().thenLoop("idle");
-    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private static final RawAnimation SURGE_ANIM = RawAnimation.begin().thenPlay("surge");
+    private static final RawAnimation WARP_ANIM = RawAnimation.begin().thenPlay("warp");
 
     public TesseractItem(Properties props, ChatFormatting color) {
         super(props, color);
-        SingletonGeoAnimatable.registerSyncedAnimatable(this);
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return cache;
-    }
+    protected String tooltipPrefix() { return "tesseract"; }
+
+    @Override
+    protected String messagePrefix() { return "tesseract"; }
+
+    @Override
+    protected ChatFormatting extractionMessageColor() { return ChatFormatting.AQUA; }
+
+    @Override
+    protected Supplier<? extends Item> extractedStoneSupplier() { return ModItems.SPACE_STONE; }
+
+    @Override
+    protected ParticleOptions primaryParticle() { return ModParticles.SPACE_WARP.get(); }
+
+    @Override
+    protected ParticleOptions secondaryParticle() { return ParticleTypes.ELECTRIC_SPARK; }
+
+    @Override
+    protected SoundEvent shatterSound() { return SoundEvents.GLASS_BREAK; }
+
+    @Override
+    protected SoundEvent stoneExtractSound() { return ModSounds.TESSERACT_PULSE.get(); }
+
+    @Override
+    protected int ambientTickInterval() { return 4; }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "tesseract_controller", 0,
-                state -> state.setAndContinue(IDLE_ANIMATION)));
+                state -> state.setAndContinue(IDLE_ANIMATION))
+                .triggerableAnim("surge", SURGE_ANIM)
+                .triggerableAnim("warp", WARP_ANIM));
     }
 
     @Override

@@ -35,3 +35,11 @@ license="${mod_license}"
     versionRange="[4.7.4,)"
     ordering="AFTER"
     side="BOTH"
+
+# Dependência: Curios API (obrigatória para equipar o Olho de Agamotto no slot de Colar)
+[[dependencies.${mod_id}]]
+    modId="curios"
+    type="required"
+    versionRange="[9.0.0,)"
+    ordering="AFTER"
+    side="BOTH"

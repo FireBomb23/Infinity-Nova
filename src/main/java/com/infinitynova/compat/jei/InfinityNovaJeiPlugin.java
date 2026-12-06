@@ -28,6 +28,12 @@ public class InfinityNovaJeiPlugin implements IModPlugin {
                 Component.translatable("jei.infinitynova.tesseract.info"));
         registration.addItemStackInfo(new ItemStack(ModItems.LOKI_SCEPTER.get()),
                 Component.translatable("jei.infinitynova.loki_scepter.info"));
+        registration.addItemStackInfo(new ItemStack(ModItems.EYE_OF_AGAMOTTO.get()),
+                Component.translatable("jei.infinitynova.eye_of_agamotto.info"));
+        registration.addItemStackInfo(new ItemStack(ModItems.POWER_ORB.get()),
+                Component.translatable("jei.infinitynova.power_orb.info"));
+        registration.addItemStackInfo(new ItemStack(ModItems.AETHER.get()),
+                Component.translatable("jei.infinitynova.aether.info"));
         registration.addItemStackInfo(new ItemStack(ModItems.POWER_STONE.get()),
                 Component.translatable("jei.infinitynova.power_stone.info"));
         registration.addItemStackInfo(new ItemStack(ModItems.SPACE_STONE.get()),

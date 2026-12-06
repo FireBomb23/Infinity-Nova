@@ -32,3 +32,12 @@ Thumbs.db
 
 # Site tem repositório Git próprio (FireBomb23/infinity-nova-site)
 site/
+
+# Ficheiros de agentes / IA
+.agents/
+.superpowers/
+.gemini/
+.claude/
+docs/superpowers/
+CLAUDE.md
+AGENTS.md

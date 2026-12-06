@@ -15,6 +15,10 @@ repositories {
         name = 'BlameJared'
         url = 'https://maven.blamejared.com/'
     }
+    maven {
+        name = 'Illusive Soulworks'
+        url = 'https://maven.theillusivec4.top/'
+    }
 }
 
 base {
@@ -68,6 +72,8 @@ dependencies {
     implementation "net.neoforged:neoforge:${project.neo_version}"
     implementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.7.4"
     compileOnly "mezz.jei:jei-1.21.1-neoforge-api:19.21.0.247"
+    compileOnly "top.theillusivec4.curios:curios-neoforge:9.4.2+1.21.1:api"
+    runtimeOnly "top.theillusivec4.curios:curios-neoforge:9.4.2+1.21.1"
 }
 
 // Substitui variáveis nos arquivos de recursos (como mods.toml)

@@ -1,0 +1,11 @@
+{
+  "type": "infinitynova:add_item",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:chests/bastion_treasure"
+    }
+  ],
+  "item": "infinitynova:power_orb",
+  "chance": 0.015
+}

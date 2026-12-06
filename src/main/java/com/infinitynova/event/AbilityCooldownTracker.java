@@ -44,4 +44,8 @@ public final class AbilityCooldownTracker {
     public static void clearPlayer(UUID uuid) {
         EXPIRY.remove(uuid);
     }
+
+    public static void clearAll() {
+        EXPIRY.clear();
+    }
 }

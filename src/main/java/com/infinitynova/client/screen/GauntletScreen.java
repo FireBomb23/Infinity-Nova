@@ -7,9 +7,11 @@ import com.infinitynova.menu.GauntletMenu;
 import com.infinitynova.network.ToggleStonePacket;
 import com.infinitynova.registry.ModItems;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -218,6 +220,35 @@ public class GauntletScreen extends AbstractContainerScreen<GauntletMenu> {
     }
 
     @Override
+    protected boolean isHovering(int x, int y, int width, int height, double mouseX, double mouseY) {
+        if (width == 16 && height == 16) {
+            for (int i = 0; i < GauntletMenu.SLOT_COORDS.length; i++) {
+                if (x == GauntletMenu.SLOT_COORDS[i][0] && y == GauntletMenu.SLOT_COORDS[i][1]) {
+                    int[] box = SOCKET_BOXES[i];
+                    double rx = mouseX - this.leftPos;
+                    double ry = mouseY - this.topPos;
+                    return rx >= box[0] && rx < box[0] + box[2]
+                            && ry >= box[1] && ry < box[1] + box[3];
+                }
+            }
+        }
+        return super.isHovering(x, y, width, height, mouseX, mouseY);
+    }
+
+    @Override
+    protected void renderSlotHighlight(GuiGraphics g, Slot slot, int mouseX, int mouseY, float partialTick) {
+        if (slot.index < GauntletMenu.STONE_SLOTS) {
+            if (slot.isHighlightable()) {
+                int[] box = SOCKET_BOXES[slot.index];
+                int col = getSlotColor(slot.index);
+                g.fillGradient(RenderType.guiOverlay(), box[0], box[1], box[0] + box[2], box[1] + box[3], col, col, 0);
+            }
+            return;
+        }
+        super.renderSlotHighlight(g, slot, mouseX, mouseY, partialTick);
+    }
+
+    @Override
     protected void renderSlot(GuiGraphics g, Slot slot) {
         // Keep the 6 gauntlet sockets using our fitted pixel gems instead of 16x16 floating items
         if (slot.index < GauntletMenu.STONE_SLOTS) {
@@ -256,9 +287,10 @@ public class GauntletScreen extends AbstractContainerScreen<GauntletMenu> {
             if (mouseX >= bx && mouseX < bx + BTN_W && mouseY >= by && mouseY < by + BTN_H) {
                 boolean passiveOn = gauntlet != null && StoneEventHandler.isPassiveOn(gauntlet, i);
                 g.renderTooltip(this.font,
-                        Component.literal(passiveOn
-                                ? "\u00a7aPassive: ON \u2014 click to disable"
-                                : "\u00a7cPassive: OFF \u2014 click to enable"),
+                        Component.translatable(passiveOn
+                                        ? "gui.infinitynova.passive_on"
+                                        : "gui.infinitynova.passive_off")
+                                .withStyle(passiveOn ? ChatFormatting.GREEN : ChatFormatting.RED),
                         mouseX, mouseY);
             }
         }
@@ -266,18 +298,20 @@ public class GauntletScreen extends AbstractContainerScreen<GauntletMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int x = (this.width  - this.imageWidth)  / 2;
-        int y = (this.height - this.imageHeight) / 2;
+        if (button == 0) {
+            int x = (this.width  - this.imageWidth)  / 2;
+            int y = (this.height - this.imageHeight) / 2;
 
-        for (int i = 0; i < GauntletMenu.STONE_SLOTS; i++) {
-            if (this.menu.getSlot(i).getItem().isEmpty()) continue;
+            for (int i = 0; i < GauntletMenu.STONE_SLOTS; i++) {
+                if (this.menu.getSlot(i).getItem().isEmpty()) continue;
 
-            int bx = getButtonX(i, x);
-            int by = getButtonY(i, y);
+                int bx = getButtonX(i, x);
+                int by = getButtonY(i, y);
 
-            if (mouseX >= bx && mouseX < bx + BTN_W && mouseY >= by && mouseY < by + BTN_H) {
-                PacketDistributor.sendToServer(new ToggleStonePacket(i));
-                return true;
+                if (mouseX >= bx && mouseX < bx + BTN_W && mouseY >= by && mouseY < by + BTN_H) {
+                    PacketDistributor.sendToServer(new ToggleStonePacket(i));
+                    return true;
+                }
             }
         }
 
@@ -313,10 +347,9 @@ public class GauntletScreen extends AbstractContainerScreen<GauntletMenu> {
         return 0xFFFFFFFF;
     }
 
-    /** Find the gauntlet anywhere in the player's inventory (prioritizing held hands). */
+    /** Find the gauntlet bound to this open menu. */
     private ItemStack findGauntlet() {
-        if (this.minecraft == null || this.minecraft.player == null) return null;
-        ItemStack stack = GauntletMenu.findGauntlet(this.minecraft.player);
+        ItemStack stack = this.menu.getGauntletStack();
         return stack.isEmpty() ? null : stack;
     }
 }

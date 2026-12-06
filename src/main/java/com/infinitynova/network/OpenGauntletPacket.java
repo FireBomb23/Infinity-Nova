@@ -2,7 +2,6 @@ package com.infinitynova.network;
 
 import com.infinitynova.InfinityNova;
 import com.infinitynova.menu.GauntletMenu;
-import com.infinitynova.registry.ModMenuTypes;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,10 +27,16 @@ public record OpenGauntletPacket() implements CustomPacketPayload {
     public static void handle(OpenGauntletPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) {
-                player.openMenu(new SimpleMenuProvider(
-                        (id, inv, p) -> new GauntletMenu(id, inv),
-                        Component.translatable("menu.infinitynova.gauntlet")
-                ));
+                int slot = GauntletMenu.findGauntletSlot(player);
+                if (slot < 0) return;
+
+                player.openMenu(
+                        new SimpleMenuProvider(
+                                (id, inv, p) -> new GauntletMenu(id, inv, slot),
+                                Component.translatable("menu.infinitynova.gauntlet")
+                        ),
+                        buf -> buf.writeVarInt(slot)
+                );
             }
         });
     }

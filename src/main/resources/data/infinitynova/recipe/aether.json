@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["RCR", "CSC", "RGR"],
+  "key": {
+    "R": { "item": "minecraft:redstone" },
+    "C": { "item": "minecraft:crying_obsidian" },
+    "S": { "item": "infinitynova:reality_stone" },
+    "G": { "item": "minecraft:glass_bottle" }
+  },
+  "result": { "id": "infinitynova:aether", "count": 1 }
+}
