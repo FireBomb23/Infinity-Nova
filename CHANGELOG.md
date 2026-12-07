@@ -1,5 +1,29 @@
 # Infinity Nova — Changelog
 
+> Banner oficial para CurseForge / Modrinth: `docs/brand/banner_changelog.png`
+
+## 6.0.0 — Cosmic Receptacles, Curios Integration & 2-Pass 3D Models
+
+### Receptáculos Cósmicos (5 Artefatos Jogáveis)
+- **Sistema Unificado (`AbstractReceptacleItem`, `ReceptacleType`, `ReceptacleEventHandler`)**:
+  - Todos os 5 receptáculos possuem **4 habilidades** (`[R]` arma `LMB` / `RMB` / `F` no HUD Hwei + `[G]` especial) e **extração segura** (`Shift + Segurar RMB`) da respetiva Jóia do Infinito.
+  - **Loki's Scepter (Mente):** *Subjugation Beam*, *Mind Control*, *Telekinetic Slam* e *Illusion Decoy* (`[G]`), com modelo 3D (`loki_scepter.geo.json`) e animações.
+  - **The Tesseract (Espaço):** *Rift Blink*, *Cosmic Bolt*, *Spatial Rift Pull* e *Bifrost Anchor* (`[G]`).
+  - **Eye of Agamotto (Tempo):** *Temporal Bolt* (estase temporal), *Time Loop* (teleporte/save de morte pós-mitigação), *Chrono Field* e *Age Manipulation* (`[G]`).
+  - **Power Orb (Poder):** *Cosmic Blast*, *Gravity Crush*, *Power Surge* e *Orbital Cataclysm* (`[G]`).
+  - **The Aether (Realidade):** *Crimson Tendrils*, *Reality Distortion*, *Aether Phase* (50% esquiva) e *Dark Matter Convergence* (`[G]`).
+
+### Integração Curios API (`9.4.2+`)
+- **Eye of Agamotto no Slot de Colar (`CuriosCompat`, `CuriosClientCompat`, `EyeOfAgamottoCurioRenderer`)**:
+  - Requer o slot `necklace` do Curios para usar habilidades e partículas passivas, renderizando o amuleto em 3D no peito do jogador.
+
+### Modelos 3D, Loot, Receitas & Estabilidade
+- **Renderer 2 Passes (`TwoPassReceptacleRenderer`)**: camadas opacas com glowmask (`AutoGlowingGeoLayer`) + aura translúcida fullbright sem Z-fighting.
+- **Sobrevivência & Progressão**: receitas de crafting, loot modifiers (Elder Guardian, Desert Pyramid, Wither, Bastion Treasure, Woodland Mansion, Ominous Vault), tags e advancements para todos os novos receptáculos.
+- **Correções & Rede**: isolamento de payloads client (`ClientPayloadHandler`), correção de nomes de animação GeckoLib (`EyeOfAgamottoItem`, `PowerOrbItem`), proteção contra reset de cooldown ao relogar e fallback seguro de blink.
+
+---
+
 ## 5.0.0 — Major Evolution: Visual Rework, 3D Models, Tesseract, Hwei Ability System & Socketing UX
 
 ### Manopla do Infinito (3D, HUD, Animações, VFX & Socketing)
