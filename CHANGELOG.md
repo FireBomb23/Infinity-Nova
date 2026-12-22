@@ -19,8 +19,11 @@
 
 ### Modelos 3D, Loot, Receitas & Estabilidade
 - **Renderer 2 Passes (`TwoPassReceptacleRenderer`)**: camadas opacas com glowmask (`AutoGlowingGeoLayer`) + aura translúcida fullbright sem Z-fighting.
-- **Sobrevivência & Progressão**: receitas de crafting, loot modifiers (Elder Guardian, Desert Pyramid, Wither, Bastion Treasure, Woodland Mansion, Ominous Vault), tags e advancements para todos os novos receptáculos.
-- **Correções & Rede**: isolamento de payloads client (`ClientPayloadHandler`), correção de nomes de animação GeckoLib (`EyeOfAgamottoItem`, `PowerOrbItem`), proteção contra reset de cooldown ao relogar e fallback seguro de blink.
+- **Sobrevivência & Progressão**:
+  - Receitas de crafting próprias para todos os **5 Receptáculos Cósmicos** (`loki_scepter`, `tesseract`, `eye_of_agamotto`, `power_orb`, `aether`) sem exigir a Joia prévia.
+  - Removidas as receitas das 5 Joias com receptáculo (mantida apenas a receita da `soul_stone`); Joias obtidas via loot ou extração (`Shift + Segurar RMB`).
+  - Árvore de **20 advancements** organizada em 3 ramos (`first_receptacle` + 5 receptáculos + `all_receptacles`, `first_stone` + 6 joias + `all_stones`, `gauntlet` → `socket_stone` → `first_cast` → `snap`).
+- **Correções & Rede**: isolamento de payloads client (`ClientPayloadHandler`), correção de nomes de animação GeckoLib (`EyeOfAgamottoItem`, `PowerOrbItem`), proteção contra reset de cooldown ao relogar, fallback seguro de blink e proteção contra buffer vazio em `GauntletVfxRenderer`.
 
 ---
 
