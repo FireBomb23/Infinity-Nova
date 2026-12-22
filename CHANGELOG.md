@@ -2,6 +2,21 @@
 
 > Banner oficial para CurseForge / Modrinth: `docs/brand/banner_changelog.png`
 
+## 7.0.0 — Progression Overhaul, Receptacle Crafting & VFX Stability
+
+### Progressão, Receitas & Advancements
+- **Receitas dos Receptáculos Cósmicos**: adicionada receita própria para o **Cetro de Loki** (`loki_scepter.json`) e atualizadas as receitas de **Eye of Agamotto**, **Power Orb** e **The Aether** para não exigirem a Joia prévia.
+- **Joias Exclusivas de Exploração/Extração**: removidas as receitas das 5 Joias com receptáculo (`mind_stone`, `power_stone`, `reality_stone`, `space_stone`, `time_stone`), mantendo apenas a receita da **Soul Stone** (`soul_stone.json`).
+- **Árvore de 20 Advancements em 3 Ramos**:
+  - Ramo *Receptáculos Cósmicos* (`first_receptacle` + 5 receptáculos + `all_receptacles`).
+  - Ramo *Joias do Infinito* (`first_stone` + 6 joias + `all_stones`).
+  - Ramo *Manopla & Estalo* (`gauntlet` em `root` → `socket_stone` → `first_cast` → `snap`).
+
+### Correções
+- **VFX (`GauntletVfxRenderer`)**: restaurado `hasVerts` antes de `bb.build()` para evitar crash de buffer vazio quando não houver vértices desenhados.
+
+---
+
 ## 6.0.0 — Cosmic Receptacles, Curios Integration & 2-Pass 3D Models
 
 ### Receptáculos Cósmicos (5 Artefatos Jogáveis)
