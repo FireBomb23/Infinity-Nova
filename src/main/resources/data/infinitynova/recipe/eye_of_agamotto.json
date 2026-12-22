@@ -5,7 +5,7 @@
     "G": { "item": "minecraft:gold_ingot" },
     "C": { "item": "minecraft:clock" },
     "E": { "item": "minecraft:emerald" },
-    "T": { "item": "infinitynova:time_stone" }
+    "T": { "item": "minecraft:ender_eye" }
   },
   "result": { "id": "infinitynova:eye_of_agamotto", "count": 1 }
 }

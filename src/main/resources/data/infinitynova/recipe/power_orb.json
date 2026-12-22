@@ -5,7 +5,7 @@
     "I": { "item": "minecraft:iron_ingot" },
     "N": { "item": "minecraft:netherite_scrap" },
     "A": { "item": "minecraft:amethyst_shard" },
-    "P": { "item": "infinitynova:power_stone" }
+    "P": { "item": "minecraft:netherite_ingot" }
   },
   "result": { "id": "infinitynova:power_orb", "count": 1 }
 }

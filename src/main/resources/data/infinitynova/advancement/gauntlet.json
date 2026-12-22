@@ -1,5 +1,5 @@
 {
-    "parent":  "infinitynova:tesseract",
+    "parent":  "infinitynova:root",
     "display":  {
                     "icon":  {
                                  "id":  "infinitynova:gauntlet"

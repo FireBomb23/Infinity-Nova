@@ -1,5 +1,5 @@
 {
-  "parent": "infinitynova:root",
+  "parent": "infinitynova:first_receptacle",
   "display": {
     "icon": {
       "id": "infinitynova:eye_of_agamotto"

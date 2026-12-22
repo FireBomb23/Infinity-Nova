@@ -1,0 +1,33 @@
+{
+  "parent": "infinitynova:first_receptacle",
+  "display": {
+    "icon": {
+      "id": "infinitynova:loki_scepter"
+    },
+    "title": {
+      "translate": "advancement.infinitynova.loki_scepter.title"
+    },
+    "description": {
+      "translate": "advancement.infinitynova.loki_scepter.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_loki_scepter": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#infinitynova:loki_scepter"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

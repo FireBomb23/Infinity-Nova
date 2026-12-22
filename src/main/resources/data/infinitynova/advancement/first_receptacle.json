@@ -1,0 +1,33 @@
+{
+  "parent": "infinitynova:root",
+  "display": {
+    "icon": {
+      "id": "infinitynova:tesseract"
+    },
+    "title": {
+      "translate": "advancement.infinitynova.first_receptacle.title"
+    },
+    "description": {
+      "translate": "advancement.infinitynova.first_receptacle.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_receptacle": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#infinitynova:cosmic_receptacles"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

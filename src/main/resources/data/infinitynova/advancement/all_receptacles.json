@@ -1,0 +1,53 @@
+{
+  "parent": "infinitynova:first_receptacle",
+  "display": {
+    "icon": {
+      "id": "infinitynova:eye_of_agamotto"
+    },
+    "title": {
+      "translate": "advancement.infinitynova.all_receptacles.title"
+    },
+    "description": {
+      "translate": "advancement.infinitynova.all_receptacles.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "loki_scepter": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": "#infinitynova:loki_scepter" }]
+      }
+    },
+    "tesseract": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": "#infinitynova:tesseract" }]
+      }
+    },
+    "eye_of_agamotto": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": "#infinitynova:eye_of_agamotto" }]
+      }
+    },
+    "power_orb": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": "#infinitynova:power_orb" }]
+      }
+    },
+    "aether": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": "#infinitynova:aether" }]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 500
+  }
+}

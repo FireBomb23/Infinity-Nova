@@ -227,6 +227,7 @@ public class GauntletVfxRenderer {
         Tesselator tesselator = Tesselator.getInstance();
         BufferBuilder bb = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
+        boolean hasVerts = false;
         for (ActiveVfx fx : snapshot) {
             float progress = Math.min(1.0f, (fx.age + partial) / Math.max(1, fx.maxAge));
             float fade = 1.0f - progress;
@@ -385,13 +386,18 @@ public class GauntletVfxRenderer {
                     drawFlatPolygon(bb, poseStack, x1, y1 + 0.1, z1, r, 0.14f, 6, progress * 5.0f, 255, 221, 34, alpha);
                     drawFlatPolygon(bb, poseStack, x1, y1 + 1.5, z1, r * 0.8f, 0.12f, 6, -progress * 5.0f, 255, 245, 130, alpha);
                 }
-                default -> {}
+                default -> {
+                    continue;
+                }
             }
+            hasVerts = true;
         }
 
-        MeshData mesh = bb.build();
-        if (mesh != null) {
-            BufferUploader.drawWithShader(mesh);
+        if (hasVerts) {
+            MeshData mesh = bb.build();
+            if (mesh != null) {
+                BufferUploader.drawWithShader(mesh);
+            }
         }
 
         poseStack.popPose();
